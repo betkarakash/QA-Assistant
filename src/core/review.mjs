@@ -1,0 +1,89 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { check, digest, pretty, plain, say } from './common.mjs';
+import { confirm, permit } from './permissions.mjs';
+import { directory, fingerprint, getText, readJSON, stat } from '../services/project.mjs';
+import { record, writeJSON } from '../services/state.mjs';
+
+export function makePlan(ctx, kind, gate, question, changes, extra = {}) {
+  return {
+    reviewId: randomUUID(), target: ctx.target, root: ctx.root, kind, gate, question, changes,
+    revision: fingerprint(ctx.root), policy: digest(ctx.initialSettings), ...extra
+  };
+}
+
+function verify(ctx, plan) {
+  check(plan.root === ctx.root && directory(ctx.root) === ctx.root,
+    'CT03', 'Project location changed. Prepare a fresh review.');
+  check(plan.target === ctx.target, 'CT03', 'Target environment changed. Prepare a fresh review.');
+  check(plan.policy === digest(pretty(readJSON(ctx.settings, null))),
+    'CT03', 'Settings changed. Prepare a fresh review.');
+  if (plan.kind === 'bootstrap') {
+    check(!stat(ctx.root) || !fs.readdirSync(ctx.root).length, 'BS01', 'Destination is no longer empty.');
+  }
+  check(plan.revision === fingerprint(ctx.root), 'CT03', 'The project changed. Prepare a fresh review.');
+  for (const item of plan.changes) {
+    check(getText(ctx.root, item.name) === item.before, 'CT03', 'Stale candidate for ' + item.name);
+  }
+}
+
+function preview(plan) {
+  say(plan.gate, plan.question);
+  for (const { name, before, after } of plan.changes) {
+    const action = after === null ? 'DELETE' : before === null ? 'CREATE' : 'EDIT';
+    console.log('\n' + action, plain(name));
+    for (const [prefix, text] of [['- ', before], ['+ ', after]]) {
+      if (text !== null) console.log(plain(text).split('\n').map(line => prefix + line).join('\n'));
+    }
+  }
+  if (plan.note) console.log(plain(plan.note));
+}
+
+const tokenFor = plan => digest(JSON.stringify(plan)).slice(0, 24);
+const receiptPath = (ctx, id) => path.join(ctx.dir, 'reviews', id + '.json');
+
+export async function resume(ctx) {
+  const id = ctx.flags.approve;
+  check(/^[a-f0-9]{24}$/.test(id || ''), 'CT03', 'Provide the review ID with --approve.');
+  const plan = readJSON(receiptPath(ctx, id), null);
+  check(plan && tokenFor(plan) === id, 'CT03', 'Unknown, changed or already completed review.');
+  return review(ctx, plan, true);
+}
+
+export async function review(ctx, plan, resuming = false) {
+  verify(ctx, plan);
+  const gate = ctx.gates[plan.gate];
+  check(gate && gate.kind === plan.kind, 'CT03', 'Unsupported review. Prepare a new plan.');
+  const token = tokenFor(plan);
+  const receipt = receiptPath(ctx, token);
+  const needs = [...gate.needs];
+  if (needs.includes('write') && plan.changes.some(item => item.after === null)) needs.push('remove');
+  preview(plan);
+  if (ctx.flags['dry-run']) return say('RP01', 'Dry run. No files changed.');
+  if (!resuming && !await confirm(ctx, 'Approve ' + plan.gate + ' for ' + token + '?')) {
+    check(!ctx.ui, 'CT05', 'Declined. Project files unchanged.');
+    writeJSON(receipt, plan);
+    const grants = ctx.policies.read === 'ask' ? ['read', ...needs] : needs;
+    say('CT02', 'Review saved. Recheck the displayed scope before approving.');
+    const quote = value => "'" + value.replaceAll("'", "''") + "'";
+    console.log('node ' + quote(process.argv[1]) + ' resume --root ' + quote(ctx.root) +
+      ' --approve ' + token + ' --allow ' + grants.join(','));
+    record(ctx, 'Waiting for review', { step: plan.gate, token });
+    process.exitCode = 3;
+    return;
+  }
+  ctx.decisions.push({ gate: plan.gate, token });
+  for (const action of needs) {
+    const description = {
+      run: 'Run trusted candidate code and project setup in a working copy. This is not a sandbox.',
+      write: 'Save the reviewed files and local project settings.',
+      remove: 'Remove only the listed files.'
+    }[action];
+    await permit(ctx, action, description);
+  }
+  verify(ctx, plan);
+  // Consume before the effect so a crash cannot turn a used decision into a fresh approval.
+  if (resuming) fs.unlinkSync(receipt);
+  return gate.perform(ctx, plan);
+}

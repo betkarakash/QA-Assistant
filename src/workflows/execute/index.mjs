@@ -1,0 +1,30 @@
+import { check, pretty, say } from '../../core/common.mjs';
+import { permit } from '../../core/permissions.mjs';
+import { fingerprint } from '../../services/project.mjs';
+import { record } from '../../services/state.mjs';
+import { checkRun } from '../../services/check-run.mjs';
+import { isPassing } from '../../services/verdict.mjs';
+
+export async function execute(ctx) {
+  const revision = fingerprint(ctx.root);
+  const selection = ctx.selection;
+  check(ctx.config.approved === revision && ctx.config.target === ctx.target && ctx.config.selection?.length,
+    'EX01', 'No approved revision for these files and target. Review with Adopt or approve scripts first.');
+  say('EX01', revision.slice(0, 12), pretty(selection));
+  if (ctx.flags['dry-run']) return say('RP01', 'No tests run. Discovery also requires running project code.');
+  await permit(ctx, 'run', 'Run selected tests and project setup in ' + ctx.root);
+  check(fingerprint(ctx.root) === revision, 'CT03', 'Project changed before launch.');
+  let result;
+  try {
+    result = checkRun(ctx, ctx.root, selection, ctx.config.selection);
+  } catch (cause) {
+    record(ctx, 'Blocked or incomplete', { revision, selection, step: cause.step || 'EX04' });
+    throw cause;
+  }
+  if (fingerprint(ctx.root) !== revision) result.status = 'Incomplete';
+  if (!isPassing(result)) {
+    say('EX06', 'QA review required. Check the failing cases and environment. No automatic fixes.');
+    process.exitCode = 1;
+  }
+  record(ctx, result.status, { step: 'EX05', revision, selection, result });
+}

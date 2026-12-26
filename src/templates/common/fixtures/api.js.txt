@@ -1,0 +1,5 @@
+/** @param {import('playwright/test').APIRequestContext} request */
+function api(request) {
+  return { get: (url) => request.get(url), post: (url,data) => request.post(url,{data}) };
+}
+module.exports = { api };

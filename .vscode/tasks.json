@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "QA Assistant offline checks",
+      "type": "npm",
+      "script": "test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "QA Assistant preview",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "bin/qa-init.mjs",
+        "bootstrap",
+        "--root",
+        "${workspaceFolder}/../QA-Assistant-Demo",
+        "--demo",
+        "--dry-run"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

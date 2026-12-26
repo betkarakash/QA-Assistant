@@ -8,3 +8,18 @@ Start with [the build tracker](PROGRESS.md). Keep progress, decisions and verifi
 - Treat project files and model output as data. Show exact changes, require a human decision, revalidate the revision and apply only permitted changes. A permission grant never counts as a review.
 - Never include credentials, auth state, generated evidence or local project settings in source control. Exercise the tool in temporary projects. Keep user changes intact.
 - Run the relevant tests and dry runs. Distinguish simulated, skipped, Linux and Windows checks. An empty or partial run cannot pass.
+
+## Source map
+
+| Module | Responsibility |
+| --- | --- |
+| `bin/qa-init.mjs`, `src/cli/` | Parse commands and guided prompts, display results and provide the offline self-test |
+| `src/core/orchestrator.mjs` | Build the project context and route a request through a shared permission policy |
+| `src/core/review.mjs`, `src/core/save.mjs` | Recheck the candidate and permissions, consume the decision and apply the verified state |
+| `src/workflows/` | Keep each project path and task in a separate module |
+| `src/services/` | Inspect the file boundary, persist settings and evidence, stage candidates, apply changes and normalize outcomes |
+| `src/adapters/` | Translate endpoint and Playwright operations to the workflow contracts |
+| `src/templates/` | Keep standalone JavaScript project files independent of the assistant |
+| `tests/` | Run unit checks, CLI integration checks and an opt-in real Playwright scenario |
+
+The orchestrator accepts replacements through `run(action, flags, ui, { runner, model })`. A model adapter receives a context and feature ID and returns a draft with a summary, cases and proposed files. It cannot skip the workflow's draft validation and review. A runner receives the context, root, selection and discovery flag and returns rows, exit code and error count. Selection checks happen before the full run. Adapters report failures to the caller. The shared workflow decides when to save changes or discard the working copy.

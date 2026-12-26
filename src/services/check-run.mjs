@@ -1,0 +1,32 @@
+import { check, plain, say } from '../core/common.mjs';
+import { fingerprint } from './project.mjs';
+import { verdict } from './verdict.mjs';
+
+export function checkRun(ctx, root, options, approved) {
+  const before = fingerprint(root);
+  const selection = ctx.runner(ctx, root, options, true);
+  check(selection.code === 0 && selection.rows.length && !selection.errors,
+    'EX02', 'Discovery failed or the selection matched no tests.');
+  const selected = selection.rows.map(row => row.key);
+  for (const key of selected) console.log('  ' + plain(key));
+  check(new Set(selected).size === selected.length, 'EX02', 'Ambiguous duplicate test identities.');
+  if (approved) {
+    const accepted = new Set(approved);
+    check(selected.every(key => accepted.has(key)), 'EX02', 'Selection exceeds the approved test scope. Review with Adopt.');
+  }
+  if (options.project) {
+    for (const name of options.project.split(',')) {
+      check(selection.rows.some(r => r.project === name), 'EX02', 'No tests matched ' + name);
+    }
+  }
+  for (const id of options.caseIds || []) {
+    check(selection.rows.some(row => row.title.split(/[^a-zA-Z0-9_-]/).includes(id)),
+      'AU08', 'Missing generated case in discovery. Check ' + id);
+  }
+  check(before === fingerprint(root), 'CT03', 'Project changed during discovery. Review again.');
+  const actual = ctx.runner(ctx, root, options, false);
+  const status = verdict(actual, selection.rows);
+  for (const row of actual.rows) say('EX04', row.state, row.key);
+  say('EX05', status, '|', actual.rows.length, 'of', selected.length, 'results');
+  return { ...actual, status, selected, revision: before };
+}

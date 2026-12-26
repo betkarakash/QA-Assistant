@@ -1,0 +1,108 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { check, error, digest } from '../core/common.mjs';
+
+const ignored = new Set([
+  '.git', 'node_modules', 'playwright-report', 'test-results', 'blob-report', '.cache',
+  'coverage', 'dist', '.auth', '.env', '.qa-assistant', '.ssh', '.aws', '.azure', '.npm'
+]);
+const sensitive = /(^|\/)(\.env|\.npmrc|auth\.json|storage[-_.]?state|credentials?|secrets?)([./_-]|$)|\.(pem|key|pfx|p12|crt)$/i;
+const invalid = /[:*?"<>|\\/\x00-\x1f]|[. ]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
+
+export function stat(file) {
+  return fs.lstatSync(file, { throwIfNoEntry: false });
+}
+
+export function directory(input) {
+  check(input && input.trim(), 'ST01', 'Choose a project folder.');
+  const root = path.resolve(input);
+  check(path.dirname(root) !== root && !invalid.test(path.basename(root)),
+    'ST01', 'Choose a valid project folder below the drive root.');
+  const info = stat(root);
+  if (!info) {
+    const parent = path.dirname(root);
+    check(fs.existsSync(parent) && fs.statSync(parent).isDirectory(), 'ST01', 'Choose an existing parent folder.');
+    return path.join(fs.realpathSync(parent), path.basename(root));
+  }
+  check(info.isDirectory() && !info.isSymbolicLink(), 'ST01', 'Select a real project directory.');
+  return fs.realpathSync(root);
+}
+
+export function safePath(root, relative) {
+  const parts = relative.split('/');
+  check(parts.every(p => p && !invalid.test(p) && !ignored.has(p.toLowerCase())) && !sensitive.test(relative),
+    'CT01', 'Refused an unsafe or private project path.');
+  let file = root;
+  for (const part of parts) {
+    file = path.join(file, part);
+    check(!stat(file)?.isSymbolicLink(), 'CT01', 'Refusing a linked path in ' + relative);
+  }
+  return file;
+}
+
+export function files(root) {
+  const found = [];
+  let bytes = 0;
+  function visit(sub, depth) {
+    check(depth < 25, 'ST02', 'Directory nesting exceeds the inspection limit.');
+    for (const entry of fs.readdirSync(path.join(root, sub), { withFileTypes: true })) {
+      const rel = sub ? sub + '/' + entry.name : entry.name;
+      if (ignored.has(entry.name.toLowerCase()) || sensitive.test(rel)) continue;
+      if (entry.isSymbolicLink()) throw error('ST02', 'Linked path needs review. Check ' + rel);
+      if (entry.isDirectory()) visit(rel, depth + 1);
+      else if (entry.isFile()) {
+        bytes += fs.statSync(safePath(root, rel)).size;
+        check(bytes <= 64 * 1024 * 1024 && found.length < 5000,
+          'ST02', 'Select a smaller project (up to 64 MiB and 5000 files).');
+        found.push(rel);
+      }
+    }
+  }
+  if (stat(root)) {
+    check(directory(root) === root, 'ST02', 'Project location changed.');
+    visit('', 0);
+  }
+  return found.sort();
+}
+
+export function fingerprint(root) {
+  const hashes = files(root).map(file => [file, digest(fs.readFileSync(safePath(root, file)))]);
+  return digest(JSON.stringify(hashes));
+}
+
+export function getText(root, rel) {
+  const file = safePath(root, rel);
+  const info = stat(file);
+  if (!info) return null;
+  check(info.isFile() && info.size <= 1024 * 1024, 'CT01', 'Use a text file under 1 MiB for ' + rel);
+  const data = fs.readFileSync(file);
+  const text = data.toString('utf8');
+  check(!text.includes('\0') && Buffer.from(text).equals(data), 'CT01', 'Expected UTF-8 text in ' + rel);
+  return text;
+}
+
+export function readJSON(file, fallback) {
+  if (!stat(file)) return fallback;
+  check(stat(file).isFile(), 'ST02', 'Choose a regular JSON file.');
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    throw error('ST02', 'Cannot read ' + path.basename(file) + '. Check permissions and JSON syntax.');
+  }
+}
+
+export function inventory(root) {
+  const all = files(root);
+  const pkg = readJSON(safePath(root, 'package.json'), {});
+  check(pkg && typeof pkg === 'object' && !Array.isArray(pkg), 'AD01', 'Invalid package.json.');
+  const dependencies = { ...pkg.dependencies, ...pkg.devDependencies };
+  return {
+    package: pkg.name || '(unnamed)',
+    runner: ['@playwright/test', 'playwright'].find(name => Object.hasOwn(dependencies, name)) || null,
+    config: all.filter(file => /^playwright\.config\.[cm]?[jt]s$/.test(file)),
+    specs: all.filter(file => /\.(spec|test)\.[cm]?[jt]s$/.test(file)),
+    support: all.filter(file => /(?:^|\/)(?:fixtures?|pages?|helpers?|utils?|api)\//i.test(file)),
+    module: pkg.type === 'module' ? 'ES modules' : 'CommonJS',
+    scripts: Object.keys(pkg.scripts || {})
+  };
+}

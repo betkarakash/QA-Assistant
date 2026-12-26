@@ -1,0 +1,8 @@
+const { test, expect } = require('../../fixtures/test');
+const { api } = require('../../fixtures/api');
+
+test('LOGIN-API-01 rejects an incorrect access code', async ({request})=>{
+  const res=await api(request).post('/session',{account:'sample',code:'wrong'});
+  expect(res.status()).toBe(401);
+  expect(await res.json()).toMatchObject({message:'Invalid sign-in'});
+});
