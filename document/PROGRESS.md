@@ -1,17 +1,17 @@
 # QA Assistant build tracker
 
-## Step 0 · Repository baseline
+## Step 0 · Set up the repository
 
-Initialized 26 December 2026 before implementation. The available plan begins with P01. This checkpoint records the repository, constraints and starting evidence separately from product flow ST01.
+The private GitHub repository began with a title and the word “Test” in the README at `5eff9c0`. The initial setup places the three design documents, development notes and this tracker in `document/`. The [README](../README.md) defines how changes reach a release.
 
-| Check | Result |
-| --- | --- |
-| Source | Private repository `betkarakash/QA-Assistant`, branch `codex/qa-assistant-foundation` from `main` at `5eff9c0` |
-| Existing contents | Only `README.md` with the title and “Test”. No package, scripts, test baseline or local contributor rules. |
-| Prior work | The separate QA Assistant 0.1.0 single-file prototype passed its 19 embedded checks here. These cover templates and logic only. |
-| Build environment | Linux x64, Node.js 24.24.0 LTS, npm 11.21.3 and Git 2.56.1. GitHub branch creation and readback verified. |
-| Pending | Native Windows checkout and validation. No Windows machine is attached to this build session. |
-| Guardrails | [Contributor guidance](../AGENTS.md), secrets and output exclusions, line endings. Work is isolated from main. |
+- Seed `main` with documentation, file exclusions and line endings.
+- Start `Dev` and the first feature branch, `codex/qa-assistant-foundation`, at that shared baseline.
+- Develop on the feature branch. Review changes through a pull request to `Dev`.
+- Sync the feature branch to Windows, open the checkout in VS Code and verify the Codex extension before confirming local setup.
+
+**Windows status** · Checkout, editor and native verification pending. Initial development can proceed on the feature branch in Linux.
+
+**Prior work** · The separate single-file 0.1.0 prototype passed its 19 embedded checks in Linux. Those checks cover templates and logic only.
 
 ## Implementation sequence
 

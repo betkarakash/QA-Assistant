@@ -1,6 +1,6 @@
 # Working on QA Assistant
 
-Start with [the build tracker](docs/PROGRESS.md). Keep progress, decisions and verification evidence current with the work.
+Start with [the build tracker](PROGRESS.md). Keep progress, decisions and verification evidence current with the work.
 
 - Target Windows, Node.js LTS (22+) and npm. Use JavaScript ES modules. Keep the CLI usable offline without an account, model, browser or database.
 - Keep CLI prompts and scripted requests on the same workflow. Separate project inspection, permissions, reviews, recovery and reporting from Playwright and model adapters. Give new integrations their own module and focused tests.
