@@ -6,6 +6,7 @@ import { workspace } from '../helpers.mjs';
 import { directory, files, fingerprint, safePath } from '../../src/services/project.mjs';
 import { apply } from '../../src/services/changes.mjs';
 import { permissions, permit } from '../../src/core/permissions.mjs';
+import { makePlan, review } from '../../src/core/review.mjs';
 import { address } from '../../src/services/preferences.mjs';
 
 test('refuses traversal, private files, reserved Windows paths and drives', t => {
@@ -40,6 +41,7 @@ test('refuses linked directories even when the parent is in scope', t => {
   fs.symlinkSync(home, path.join(root, 'pages'), 'junction');
   assert.throws(() => safePath(root, 'pages/login.js'), { step: 'CT01' });
   assert.throws(() => files(root), { step: 'ST02' });
+  assert.throws(() => safePath(path.join(root, 'pages'), 'login.js'), { step: 'CT01' });
 });
 
 test('rollback removes new files and keeps an independent edit on write conflict', t => {
@@ -66,12 +68,64 @@ test('rollback restores initial content if the final verification fails', t => {
   assert.equal(fs.readFileSync(path.join(root, 'case.js'), 'utf8'), 'before');
 });
 
+test('rollback only tries to remove directories created by this write', t => {
+  const { root, home } = workspace(t);
+  const existing = path.join(root, 'tests');
+  fs.mkdirSync(existing, { recursive: true });
+  const ctx = { root, dir: home, id: 'directories', config: {} };
+  const changes = [{ name: 'tests/api/login/new.js', before: null, after: 'created' }];
+  const created = [path.join(existing, 'api', 'login'), path.join(existing, 'api')];
+  const attempted = [];
+  const remove = fs.rmdirSync;
+  t.mock.method(fs, 'rmdirSync', dir => {
+    attempted.push(dir);
+    if (created.includes(dir)) remove(dir);
+  });
+  assert.throws(() => apply(ctx, { changes }, () => { throw new Error('failure'); }), /failure/);
+  assert.deepEqual(attempted, created);
+  assert.deepEqual(fs.readdirSync(existing), []);
+});
+
+test('rollback removes a newly created project but keeps its parent', t => {
+  const { root, base, home } = workspace(t);
+  const ctx = { root, dir: home, id: 'new-root', config: {} };
+  const changes = [{ name: 'tests/api/new.js', before: null, after: 'created' }];
+  assert.throws(() => apply(ctx, { changes }, () => { throw new Error('failure'); }), /failure/);
+  assert.ok(!fs.existsSync(root));
+  assert.ok(fs.existsSync(base));
+});
+
+test('rollback preserves a replacement directory and the moved files', t => {
+  const { root, home } = workspace(t);
+  fs.mkdirSync(root);
+  const original = path.join(root, 'tests');
+  const moved = path.join(root, 'moved');
+  const ctx = { root, dir: home, id: 'replaced', config: {} };
+  const changes = [{ name: 'tests/new.js', before: null, after: 'created' }];
+  assert.throws(() => apply(ctx, { changes }, () => {
+    fs.renameSync(original, moved);
+    fs.mkdirSync(original);
+    throw new Error('failure');
+  }), /failure/);
+  assert.deepEqual(fs.readdirSync(original), []);
+  assert.equal(fs.readFileSync(path.join(moved, 'new.js'), 'utf8'), 'created');
+});
+
 test('deny outranks explicit grants and defaults are independent', async () => {
   const policies = permissions({ read: 'deny' });
   assert.equal(permissions({}).read, 'allow');
   await assert.rejects(permit({ policies, flags: { allow: 'read' } }, 'read'), { step: 'CT01' });
   assert.throws(() => permissions({ read: 'maybe' }));
   assert.throws(() => permissions({ deploy: 'allow' }));
+});
+
+test('old migration reviews cannot resume without per-file checks', async t => {
+  const { root, home } = workspace(t);
+  const ctx = { root, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  for (const gate of ['MG03', 'MG06']) {
+    const plan = makePlan(ctx, 'migrate', gate, 'Convert?', [], { options: {} });
+    await assert.rejects(review(ctx, plan, true), { step: 'CT03', message: /Start the migration again/ });
+  }
 });
 
 test('model endpoints reject embedded credentials, query strings and remote plaintext', () => {

@@ -22,6 +22,10 @@ function verify(ctx, plan) {
   if (plan.kind === 'bootstrap') {
     check(!stat(ctx.root) || !fs.readdirSync(ctx.root).length, 'BS01', 'Destination is no longer empty.');
   }
+  if (plan.kind === 'migrate') {
+    check(plan.options?.requiredSpecs?.length, 'CT03',
+      'This review predates per-file migration checks. Start the migration again.');
+  }
   check(plan.revision === fingerprint(ctx.root), 'CT03', 'The project changed. Prepare a fresh review.');
   for (const item of plan.changes) {
     check(getText(ctx.root, item.name) === item.before, 'CT03', 'Stale candidate for ' + item.name);

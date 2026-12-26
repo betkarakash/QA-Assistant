@@ -20,6 +20,8 @@ Start with [the build tracker](PROGRESS.md). Keep progress, decisions and verifi
 | `src/services/` | Inspect the file boundary, persist settings and evidence, stage candidates, apply changes and normalize outcomes |
 | `src/adapters/` | Translate endpoint and Playwright operations to the workflow contracts |
 | `src/templates/` | Keep standalone JavaScript project files independent of the assistant |
-| `tests/` | Run unit checks, CLI integration checks and an opt-in real Playwright scenario |
+| `tests/` | Run offline unit and CLI checks plus the [opt-in Playwright scenarios](WINDOWS.md#run-the-live-playwright-checks) |
 
 The orchestrator accepts replacements through `run(action, flags, ui, { runner, model })`. A model adapter receives a context and feature ID and returns a draft with a summary, cases and proposed files. It cannot skip the workflow's draft validation and review. A runner receives the context, root, selection and discovery flag and returns rows, exit code and error count. Selection checks happen before the full run. Adapters report failures to the caller. The shared workflow decides when to save changes or discard the working copy.
+
+Each migration row needs a stable `key` for comparing JS with TS and a separate `file` with the exact project-relative path and extension, using forward slashes. The migration workflow lists the source files for baseline discovery and the destination files for staged discovery in `requiredSpecs`. Discovery must find every listed file. The actual run must match the discovered keys and files. Only the cross-language comparison treats the two extensions as equivalent.

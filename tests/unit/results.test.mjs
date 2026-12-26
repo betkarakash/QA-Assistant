@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { results, verdict, parity } from '../../src/services/verdict.mjs';
 import { checkRun } from '../../src/services/check-run.mjs';
 import { loginCandidate } from '../../src/templates/login.mjs';
@@ -35,6 +36,34 @@ test('migration compares stable identities, rejects missing cases and empty base
   assert.ok(parity(before, after));
   assert.ok(!parity(before, { ...after, selected: [] }));
   assert.ok(!parity({ ...before, selected: [] }, { ...after, selected: [] }));
+});
+
+test('migration preserves exact project files within each run and stable keys across runs', t => {
+  const { root } = workspace(t);
+  function rows(ext) {
+    const source = report(['passed'], ext);
+    source.config = { rootDir: path.join(root, 'tests', 'api') };
+    return results(source, root);
+  }
+  const js = rows('js');
+  const ts = rows('ts');
+  assert.equal(js[0].file, 'tests/api/login.spec.js');
+  assert.equal(ts[0].file, 'tests/api/login.spec.ts');
+  assert.equal(js[0].key, ts[0].key);
+  assert.equal(verdict({ rows: js, code: 0 }, ts), 'Incomplete');
+});
+
+test('migration requires discovery of every selected file before running tests', t => {
+  const { root } = workspace(t);
+  for (const ext of ['js', 'ts']) {
+    const file = 'login.spec.' + ext;
+    const ctx = { runner: (_, __, options, list) => {
+      assert.ok(list, 'must stop before running an unrelated or partial suite');
+      return { rows: results(report([], ext)), code: 0 };
+    } };
+    assert.throws(() => checkRun(ctx, root, { requiredSpecs: [file, 'ui/' + file] }),
+      { step: 'EX02', message: /No tests discovered in ui\/login/ });
+  }
 });
 
 test('discovery refuses partial IDs and out-of-scope cases before launch', t => {

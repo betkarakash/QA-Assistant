@@ -31,9 +31,11 @@ export function selfTest() {
     }
   }
   const expected = results(sampleReport('js', []));
+  const converted = results(sampleReport('ts', []));
   const after = results(sampleReport('ts', ['passed']));
-  assert(expected[0].key === after[0].key, 'Preserve logical ID');
-  assert(verdict({ rows: after, code: 0 }, expected) === 'Passed', 'Complete pass');
+  assert(expected[0].key === converted[0].key, 'Preserve logical ID');
+  assert(verdict({ rows: after, code: 0 }, converted) === 'Passed', 'Complete pass');
+  assert(verdict({ rows: after, code: 0 }, expected) === 'Incomplete', 'Changed file after discovery');
   assert(verdict({ rows: [], code: 0 }, expected) === 'Incomplete', 'Empty run');
   for (const [attempts, outcome] of [
     [['failed', 'passed'], 'Flaky'], [['failed'], 'Failed'], [['skipped'], 'Incomplete']

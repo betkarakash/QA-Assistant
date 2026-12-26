@@ -32,7 +32,7 @@ function stage(ctx, plan) {
       const args = [
         '--noEmit', '--target', 'ES2022', '--module', 'Node16', '--moduleDetection', 'force',
         '--types', 'node', '--allowJs', '--skipLibCheck',
-        ...plan.changes.filter(c => c.after !== null).map(c => './' + c.name)
+        ...plan.options.requiredSpecs.map(file => './' + file)
       ];
       const tsc = child(ctx, scratch, path.join(linked, 'typescript', 'bin', 'tsc'), args);
       check(tsc.status === 0, 'MG05', 'Type checking failed. Check imports and types. No changes applied.');
@@ -56,7 +56,10 @@ function validationGate(kind, step, finalGate) {
       const ok = kind === 'migrate' ? parity(plan.baseline, result) : isPassing(result);
       if (!ok) record(ctx, 'Candidate rejected', { step, result });
       check(ok, 'CT04', 'Candidate checks failed. Staged changes discarded.', 1);
-      const note = 'Passed checks\n' + result.selected.join('\n') +
+      const checks = kind === 'migrate'
+        ? 'Type checking passed for ' + plan.options.requiredSpecs.join(', ') + '.\nFull suite matched the JavaScript baseline'
+        : 'Passed checks';
+      const note = checks + '\n' + result.selected.join('\n') +
         '\nOnly these tests were verified. Approval saves the displayed patch.';
       return review(ctx, { ...plan, gate: finalGate, question: 'Accept these verified changes?', note, verification: result });
     }

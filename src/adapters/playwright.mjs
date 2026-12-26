@@ -41,5 +41,5 @@ export function playwright(ctx, root, options, list = false) {
   try { report = JSON.parse(output.stdout); } catch {
     throw error('EX04', 'Missing JSON report (exit ' + output.status + '). Check the project runner and configuration.');
   }
-  return { rows: results(report), code: output.status, errors: report.errors?.length || 0 };
+  return { rows: results(report, root), code: output.status, errors: report.errors?.length || 0 };
 }

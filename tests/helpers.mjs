@@ -3,9 +3,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../bin/qa-init.mjs', import.meta.url));
+const require = createRequire(import.meta.url);
+
+export function copyPlaywright(root, extra = []) {
+  for (const pkg of ['playwright', 'playwright-core', ...extra]) {
+    const src = path.dirname(require.resolve(pkg + '/package.json'));
+    fs.cpSync(src, path.join(root, 'node_modules', pkg), { recursive: true });
+  }
+}
 
 export function workspace(t, sharedHome) {
   const env = { QA_BASE_URL: '', QA_CHANNEL: '' };

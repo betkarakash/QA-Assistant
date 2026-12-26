@@ -4,6 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { workspace } from '../helpers.mjs';
 
+test('offline self-test checks bundled templates and verdicts without creating project state', t => {
+  const { cli, root, home } = workspace(t);
+  assert.match(cli(0, 'self-test'), /built-in checks passed\. Playwright was not invoked/);
+  assert.ok(!fs.existsSync(root));
+  assert.ok(!fs.existsSync(home));
+});
+
 test('dry run and read-only inspection do not create local state or execute project scripts', t => {
   const { cli, root, home } = workspace(t);
   const preview = cli(0, 'bootstrap', '--dry-run', '--demo');

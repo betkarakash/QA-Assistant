@@ -10,6 +10,12 @@ export function checkRun(ctx, root, options, approved) {
   const selected = selection.rows.map(row => row.key);
   for (const key of selected) console.log('  ' + plain(key));
   check(new Set(selected).size === selected.length, 'EX02', 'Ambiguous duplicate test identities.');
+  if (options.requiredSpecs) {
+    const discovered = new Set(selection.rows.map(row => row.file));
+    for (const file of options.requiredSpecs) {
+      check(discovered.has(file), 'EX02', 'No tests discovered in ' + file + '. Check the Playwright configuration.');
+    }
+  }
   if (approved) {
     const accepted = new Set(approved);
     check(selected.every(key => accepted.has(key)), 'EX02', 'Selection exceeds the approved test scope. Review with Adopt.');

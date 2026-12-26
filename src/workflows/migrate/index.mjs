@@ -21,15 +21,16 @@ export async function migrate(ctx) {
     check(getText(ctx.root, next) === null, 'MG01', 'An existing TypeScript file would be overwritten.');
     changes.push(change(ctx, next, getText(ctx.root, file)), change(ctx, file, null));
   }
+  const converted = changes.filter(c => c.after !== null).map(c => c.name);
   const plan = makePlan(ctx, 'migrate', 'MG03', 'Stage these files as TypeScript with their existing logic?',
-    changes, { feature, options: ctx.selection });
+    changes, { feature, options: { ...ctx.selection, requiredSpecs: converted } });
   if (!ctx.flags['dry-run']) {
     check(ctx.policies.remove !== 'deny', 'CT01', 'Migration needs permission to remove superseded JS files.');
     check(fs.existsSync(path.join(ctx.root, 'node_modules', 'typescript', 'bin', 'tsc')),
       'MG02', 'Install TypeScript and @types/node in the project first.');
     await permit(ctx, 'run', 'Run the full pre-migration suite.');
     check(fingerprint(ctx.root) === plan.revision, 'CT03', 'Project changed before the baseline.');
-    plan.baseline = checkRun(ctx, ctx.root, ctx.selection);
+    plan.baseline = checkRun(ctx, ctx.root, { ...ctx.selection, requiredSpecs: specs });
     record(ctx, 'Migration baseline', { step: 'MG02', result: plan.baseline });
     check(isPassing(plan.baseline), 'MG02', 'The full baseline did not pass. Conversion stopped.');
     plan.note = 'Full suite passed before migration\n' + plan.baseline.selected.join('\n');

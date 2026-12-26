@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { slash } from '../core/common.mjs';
 
 function state(test, attempts) {
@@ -7,20 +8,26 @@ function state(test, attempts) {
 }
 
 // Each row represents the same test across the JS and TS comparison runs.
-export function results(report) {
+export function results(report, root) {
   const rows = [];
   function walk(suite, parent = []) {
     const file = slash(suite.file || '');
     const isFile = file && (file === slash(suite.title || '') || file.endsWith('/' + suite.title));
     const titlePath = suite.title && !isFile ? parent.concat(suite.title) : parent;
     for (const spec of suite.specs || []) {
+      // Playwright reports files relative to its test directory. Keep the exact
+      // project path for discovery checks and the stable key for JS/TS parity.
+      const source = slash(spec.file || file);
+      const projectFile = root && source
+        ? slash(path.relative(root, path.resolve(root, report.config?.rootDir || '.', source)))
+        : source;
+      const location = source.replace(/\.(js|ts)$/, '.source');
       for (const test of spec.tests || []) {
         const attempts = test.results || [];
         const outcomes = attempts.map(r => r.status);
-        const location = slash(spec.file || file).replace(/\.(js|ts)$/, '.source');
         const key = [test.projectName || '', location, ...titlePath, spec.title].join(' | ');
         rows.push({
-          key, state: state(test, outcomes), outcomes,
+          key, file: projectFile, state: state(test, outcomes), outcomes,
           title: spec.title, project: test.projectName, expected: test.expectedStatus,
           attempts: attempts.map(r => ({ status: r.status, startTime: r.startTime, duration: r.duration }))
         });
@@ -35,7 +42,8 @@ export function results(report) {
 export function verdict(actual, expected) {
   if (!expected.length || !actual.rows.length) return 'Incomplete';
   if (actual.rows.some(r => r.state === 'failed')) return 'Failed';
-  const same = actual.rows.length === expected.length && actual.rows.every((r, i) => r.key === expected[i].key);
+  const same = actual.rows.length === expected.length &&
+    actual.rows.every((r, i) => r.key === expected[i].key && r.file === expected[i].file);
   if (actual.code !== 0 || actual.errors || !same) return 'Incomplete';
   if (actual.rows.some(r => r.state === 'flaky')) return 'Flaky';
   return actual.rows.every(r => r.state === 'passed') ? 'Passed' : 'Incomplete';

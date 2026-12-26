@@ -11,7 +11,7 @@ The private GitHub repository began with a title and the word “Test” in the 
 
 **GitHub verified** · The shared baseline is `14cb83e`. All eight files matched the staged Git objects. Only the feature branch carries implementation work.
 
-**Windows pending** · The [checkout guide](WINDOWS.md) and VS Code extension recommendation are ready. The PowerShell script, local checkout, editor sign-in and native tests still need a connected Windows session.
+**Windows checkout verified** · The clean checkout at `D:\Codex\QA Assistant` tracked `origin/codex/qa-assistant-foundation` at `61c83eb`. GitHub reported the same commit and both `Dev` and `main` at `14cb83e`. VS Code had the checkout open and listed `openai.chatgpt@26.1218.51550`. The [checkout script](../scripts/Open-QAWorkspace.ps1) passed a PowerShell syntax check. Running that script and confirming editor sign-in remain unverified.
 
 **Prior work** · The separate single-file 0.1.0 prototype passed its 19 embedded checks in Linux. Those checks cover templates and logic only.
 
@@ -26,15 +26,33 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks and project lock. |
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Read-only map, selected baseline and approval. One root config. |
-| P06 | Migrate one JS feature with parity checks (MG01–MG06) | Preview and parity logic tested. Live TypeScript conversion pending. |
+| P06 | Migrate one JS feature with parity checks (MG01–MG06) | Verified JS-compatible login specs on Windows. Discovery must cover each source and destination spec. |
 | P07 | Model connector and draft contract | Local mock endpoint and replacement model tested. Live provider pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Sample flow tested. Brief input is provisional. |
-| P09 | Execute an approved revision and collect evidence (EX01–EX07) | API execution and scope checks tested. Failure classification remains manual. |
-| P10 | Harden approvals, recovery and validation | Rollback, stale approval and permission tests included. Further hardening planned. |
+| P09 | Execute an approved revision and collect evidence (EX01–EX07) | API and Edge execution tested. Discovery and execution must agree on exact files. Failure classification remains manual. |
+| P10 | Harden approvals, recovery and validation | Rollback tracks created directories and checks their identity. Migration reviews from before the per-file checks require a fresh baseline. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
-| P12 | Integration, Windows checks and packaging | Linux checks in place. Windows and browser runs pending. |
+| P12 | Integration, Windows checks and packaging | Windows CLI, local package, API and Edge runs verified. Linux evidence below is for the earlier build. |
 
-## Verification · 26 December 2026
+## Windows verification · 26 December 2026
+
+Windows x64 build 26300, PowerShell 5.1, Node.js 26.15.1 LTS and npm 11.21.3. The live checks used Playwright 1.62.1, Edge 159.0.4402.78, TypeScript 5.9.3 and `@types/node` 24.19.5 in temporary projects. The [reproduction steps](WINDOWS.md#run-the-live-playwright-checks) keep the CLI free of runtime dependencies.
+
+**Before edits** · At `61c83eb` all 26 tests, 19 embedded checks, the 11-file preview, API scenario and offline package check passed. A separate loopback run exercised the UI in Edge and the independent API test, migrated both login specs and passed both tests under standalone Playwright.
+
+**Issues reproduced** · Windows returned a namespaced path from recursive directory creation. Rollback attempted to remove existing ancestors outside the project. A regression test intercepted those calls. In a second temporary project, an unrelated passing test allowed a migration review for a login spec outside the test directory. Both defects now have regression coverage.
+
+| Check after changes | Evidence |
+| --- | --- |
+| `npm.cmd ci --offline --ignore-scripts --no-audit --no-fund` and `npm.cmd test` | 33 tests passed, zero skipped. Includes rollback boundaries, replacement folders, stale reviews, exact discovery paths and the offline CLI self-test. |
+| `node bin/qa-init.mjs self-test` and demo preview | 20 embedded checks passed. Preview showed all 11 files and created neither the project nor local settings. |
+| `npm.cmd run test:playwright` | Real local API scenario passed, including independent execution, adoption and scope restrictions. |
+| `npm.cmd run test:playwright:migration` | Two scenarios passed. The first exercised both authoring reviews, standalone JS execution, a manual fixture case, adoption, migration, approved execution and undo. All four cases passed in the converted suite and after undo. The unrelated spec stayed unchanged. The second blocked an undiscovered JS file, a type error and a TS file excluded by the Playwright config. |
+| Local package | Packed 38 files, installed offline into a clean directory and ran the Windows `qa.cmd` launcher. All 20 checks and the 11-file dry run passed. |
+
+The migration fixture configured its full suite for API and one Chromium project using installed Edge. Firefox and WebKit were outside this check. Review decisions were scripted in disposable samples. The model tests used a local mock and a test double. A user-approved live endpoint remains unverified.
+
+## Earlier Linux verification · 26 December 2026
 
 Test environment used Linux x64, Node.js 24.24.0 LTS, npm 11.21.3 and the locally available Playwright 1.62.1 package.
 
@@ -44,7 +62,6 @@ Test environment used Linux x64, Node.js 24.24.0 LTS, npm 11.21.3 and the locall
 | `node bin/qa-init.mjs self-test` | 19 embedded template and decision checks |
 | `npm run test:playwright` | One real end-to-end API scenario. It bootstraps a temporary project, stages and validates the sample, saves after both approvals, executes, verifies independent Playwright execution and adopts a manual change. It also rejects a changed target, a wider scope and a missing case. |
 | Local package | Built with `npm pack`, installed offline in a clean directory, checked all templates and reran the 19 embedded checks and the 11-file dry run. |
-| Still to verify | Windows setup, real browser interaction, live TypeScript migration and a user-approved live model endpoint |
 
 The optional Playwright check copies installed Playwright packages into an isolated sample. To reproduce in a fresh checkout with npm access, run `npm install --no-save --package-lock=false playwright@1.62.1` before `npm run test:playwright`. No browser installation is needed for that check.
 

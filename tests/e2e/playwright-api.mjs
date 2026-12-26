@@ -1,21 +1,15 @@
 // Opt in with npm run test:playwright when the Playwright package is available.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { workspace } from '../helpers.mjs';
-
-const require = createRequire(import.meta.url);
+import { copyPlaywright, workspace } from '../helpers.mjs';
 
 test('real local API flow, scope checks, independent execution, adoption and stale approval', t => {
   const { root, bootstrap, pending, cli, home, env } = workspace(t);
   bootstrap();
-  for (const pkg of ['playwright', 'playwright-core']) {
-    const src = path.dirname(require.resolve(pkg + '/package.json'));
-    fs.cpSync(src, path.join(root, 'node_modules', pkg), { recursive: true });
-  }
+  copyPlaywright(root);
   const spec = path.join(root, 'tests/api/login.spec.js');
   const draft = pending('automate', '--demo', '--project', 'api');
   const final = pending('resume', '--approve', draft, '--allow', 'run');

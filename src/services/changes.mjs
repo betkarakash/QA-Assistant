@@ -11,7 +11,24 @@ export function change(ctx, name, after) {
   return { name, before, after };
 }
 
-export function put(root, item, reverse = false, createdDirs = new Set()) {
+// Record only successful creations. On Windows recursive mkdir can return a
+// namespaced path that doesn't compare equal to the ordinary project path.
+function prepareDirectories(root, name, createdDirs) {
+  const parts = name.split('/');
+  for (let i = 0; i < parts.length; i++) {
+    const relative = parts.slice(0, i).join('/');
+    const dir = path.join(root, relative);
+    const info = stat(dir);
+    if (info) {
+      check(info.isDirectory(), 'CT04', 'Expected a directory for ' + name);
+      continue;
+    }
+    fs.mkdirSync(dir);
+    createdDirs.set(relative, stat(dir));
+  }
+}
+
+export function put(root, item, reverse = false, createdDirs = new Map()) {
   const before = reverse ? item.after : item.before;
   const after = reverse ? item.before : item.after;
   const file = safePath(root, item.name);
@@ -20,14 +37,7 @@ export function put(root, item, reverse = false, createdDirs = new Set()) {
     fs.unlinkSync(file);
     return;
   }
-  const dir = path.dirname(file);
-  const first = fs.mkdirSync(dir, { recursive: true });
-  if (first) {
-    for (let p = dir; path.dirname(p) !== p; p = path.dirname(p)) {
-      createdDirs.add(p);
-      if (path.relative(first, p) === '') break;
-    }
-  }
+  prepareDirectories(root, item.name, createdDirs);
   const tmp = file + '.' + randomUUID() + '.tmp';
   try {
     fs.writeFileSync(tmp, after, { flag: 'wx', mode: stat(file)?.mode ?? 0o644 });
@@ -49,7 +59,7 @@ export function apply(ctx, plan, nextSettings) {
     writeJSON(path.join(ctx.dir, 'backups', ctx.id + '.json'), { ...plan, prior: ctx.config });
   }
   const done = [];
-  const createdDirs = new Set();
+  const createdDirs = new Map();
   try {
     for (const change of plan.changes) {
       put(ctx.root, change, false, createdDirs);
@@ -66,9 +76,16 @@ export function apply(ctx, plan, nextSettings) {
     for (const change of done.reverse()) {
       try { put(ctx.root, change, true); } catch { conflicts.push(change.name); }
     }
-    for (const dir of [...createdDirs].sort((a, b) => b.length - a.length)) {
-      try { fs.rmdirSync(dir); } catch (e) {
-        if (e.code !== 'ENOENT') conflicts.push(path.relative(ctx.root, dir) || '.');
+    for (const [name, original] of [...createdDirs].reverse()) {
+      try {
+        const dir = name ? safePath(ctx.root, name) : ctx.root;
+        const current = stat(dir);
+        if (!current) continue;
+        check(current.isDirectory() && current.dev === original.dev && current.ino === original.ino,
+          'CT04', 'Directory replaced during rollback.');
+        fs.rmdirSync(dir);
+      } catch (e) {
+        if (e.code !== 'ENOENT') conflicts.push(name || '.');
       }
     }
     say('CT04', conflicts.length ? 'Review unresolved paths ' + conflicts.join(', ') : 'Restored affected files.');

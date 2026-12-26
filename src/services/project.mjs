@@ -29,6 +29,7 @@ export function directory(input) {
 }
 
 export function safePath(root, relative) {
+  check(!stat(root)?.isSymbolicLink(), 'CT01', 'Refusing a linked project root.');
   const parts = relative.split('/');
   check(parts.every(p => p && !invalid.test(p) && !ignored.has(p.toLowerCase())) && !sensitive.test(relative),
     'CT01', 'Refused an unsafe or private project path.');

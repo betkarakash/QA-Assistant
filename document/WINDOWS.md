@@ -30,3 +30,26 @@ node .\bin\qa-init.mjs self-test
 ```
 
 Verify that the status line shows the feature branch tracking its matching origin. Compare the commit with GitHub before starting work. The [walkthrough](USAGE.md) includes an opt-in local sample.
+
+## Run the live Playwright checks
+
+Run these optional checks after `npm.cmd ci`. The first command downloads test tools without changing the package manifest or lockfile. Both scenarios use temporary projects and a local loopback server. The API check needs no browser.
+
+```powershell
+npm.cmd install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.62.1 typescript@5.9.3 @types/node@24.19.5
+npm.cmd run test:playwright
+```
+
+The migration check runs the complete suite of a sample configured for API and one Chromium browser. This example uses installed Microsoft Edge. For a locally installed Playwright Chromium, omit the channel setting.
+
+```powershell
+$previousChannel = $env:QA_CHANNEL
+try {
+    $env:QA_CHANNEL = 'msedge'
+    npm.cmd run test:playwright:migration
+} finally {
+    $env:QA_CHANNEL = $previousChannel
+}
+```
+
+The first scenario reviews and runs UI and API tests, adopts a manual change, migrates only the login specs, verifies four cases and undoes the conversion. It runs Playwright independently before conversion, after conversion and after undo. The second scenario checks missing JavaScript or TypeScript specs and a type error. Both scenarios must pass. A missing tool or browser fails the check.

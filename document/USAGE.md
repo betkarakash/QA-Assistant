@@ -46,7 +46,7 @@ The sample uses a disposable local service. It needs no external model, credenti
 
 - **UI** · Install the desired browser from the sample folder with `npx.cmd playwright install chromium`, or set `$env:QA_CHANNEL = 'msedge'` to use an installed Edge browser. For an existing API-only approval, use Adopt below to validate and approve the expanded selection. The generated configuration also supports Firefox and WebKit.
 - **Adopt** · Inspect first. Only run trusted project code. The baseline runs before approval.
-- **Migrate** · Preview an exact JavaScript feature. Live conversion needs TypeScript, `@types/node`, removal permission, a passing full baseline, staged type and parity checks, then final review. This prototype preserves JS-compatible source and changes spec extensions. It cannot infer missing types or rewrite shared modules.
+- **Migrate** · Preview an exact JavaScript feature. Live conversion needs TypeScript, `@types/node`, removal permission, a passing full baseline, staged type and parity checks, then final review. Playwright must discover tests in every selected JavaScript spec and every staged TypeScript spec. If a file is missing, check the project's test directory, match patterns and exclusions before restarting migration. This prototype preserves JS-compatible source and changes spec extensions. It cannot infer missing types or rewrite shared modules.
 - **Undo** · Preview reversing the most recent assistant file change. Independent edits block restoration. File removal is denied by default. Changing a permission invalidates pending reviews.
 
 ```powershell
