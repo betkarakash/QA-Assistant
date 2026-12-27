@@ -3,13 +3,15 @@ import { permit } from '../../core/permissions.mjs';
 import { fingerprint } from '../../services/project.mjs';
 import { record } from '../../services/state.mjs';
 import { checkRun } from '../../services/check-run.mjs';
-import { isPassing } from '../../services/verdict.mjs';
+import { exactSelection, isPassing } from '../../services/verdict.mjs';
 
 export async function execute(ctx) {
   const revision = fingerprint(ctx.root);
   const selection = ctx.selection;
   check(ctx.config.approved === revision && ctx.config.target === ctx.target && ctx.config.selection?.length,
     'EX01', 'No approved revision for these files and target. Review with Adopt or approve scripts first.');
+  check(exactSelection(ctx.config.selection), 'EX01',
+    'This approval lacks exact test paths. Review the selection again with Adopt.');
   say('EX01', revision.slice(0, 12), pretty(selection));
   if (ctx.flags['dry-run']) return say('RP01', 'No tests run. Discovery also requires running project code.');
   await permit(ctx, 'run', 'Run selected tests and project setup in ' + ctx.root);

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { workspace } from '../helpers.mjs';
+import { writeJSON } from '../../src/services/state.mjs';
+import { fingerprint } from '../../src/services/project.mjs';
 
 test('offline self-test checks bundled templates and verdicts without creating project state', t => {
   const { cli, root, home } = workspace(t);
@@ -37,6 +39,21 @@ test('permission alone cannot approve writes, and saved decisions cannot be repl
   assert.match(cli(2, 'resume', '--approve', id, '--allow', 'write'), /CT03/);
   assert.match(cli(2, 'execute', '--allow', 'run'), /EX01/);
   assert.ok(!fs.existsSync(path.join(root, 'demo')));
+});
+
+test('Execute rejects an older ambiguous approval before Playwright discovery', t => {
+  const { cli, root, home, bootstrap } = workspace(t);
+  bootstrap();
+  const projects = path.join(home, 'projects');
+  const settings = path.join(projects, fs.readdirSync(projects)[0], 'manifest.json');
+  const config = JSON.parse(fs.readFileSync(settings, 'utf8'));
+  config.approved = fingerprint(root);
+  config.selection = ['api | login.spec.source | LOGIN-01'];
+  writeJSON(settings, config);
+  assert.match(cli(0, 'status'), /"approvedRevision": null/);
+  const blocked = cli(2, 'execute', '--allow', 'run');
+  assert.match(blocked, /EX01.*exact test paths.*Adopt/);
+  assert.doesNotMatch(blocked, /EX02|EX03/);
 });
 
 test('stale folder and settings invalidate pending reviews', t => {

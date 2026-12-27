@@ -3,7 +3,7 @@ import { permit } from '../../core/permissions.mjs';
 import { makePlan, review } from '../../core/review.mjs';
 import { checkRun } from '../../services/check-run.mjs';
 import { fingerprint } from '../../services/project.mjs';
-import { isPassing } from '../../services/verdict.mjs';
+import { describeSelection, isPassing } from '../../services/verdict.mjs';
 import { record } from '../../services/state.mjs';
 
 export async function adopt(ctx) {
@@ -17,7 +17,7 @@ export async function adopt(ctx) {
     record(ctx, 'Adoption baseline', { step: 'AD02', result });
     check(isPassing(result), 'AD02', 'Resolve baseline failures before adopting this selection.');
     plan.baseline = result;
-    plan.note += '\nBaseline passed for the following selection\n' + result.selected.join('\n');
+    plan.note += '\nBaseline passed for the following selection\n' + describeSelection(result.selected);
   }
   return review(ctx, plan);
 }

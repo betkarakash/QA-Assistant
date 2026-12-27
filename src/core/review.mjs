@@ -5,6 +5,7 @@ import { check, digest, pretty, plain, say } from './common.mjs';
 import { confirm, permit } from './permissions.mjs';
 import { directory, fingerprint, getText, readJSON, stat } from '../services/project.mjs';
 import { record, writeJSON } from '../services/state.mjs';
+import { exactSelection } from '../services/verdict.mjs';
 
 export function makePlan(ctx, kind, gate, question, changes, extra = {}) {
   return {
@@ -25,6 +26,10 @@ function verify(ctx, plan) {
   if (plan.kind === 'migrate') {
     check(plan.options?.requiredSpecs?.length, 'CT03',
       'This review predates per-file migration checks. Start the migration again.');
+  }
+  for (const result of [plan.baseline, plan.verification]) {
+    if (result) check(exactSelection(result.selected), 'CT03',
+      'This review lacks exact test paths. Start the workflow again.');
   }
   check(plan.revision === fingerprint(ctx.root), 'CT03', 'The project changed. Prepare a fresh review.');
   for (const item of plan.changes) {

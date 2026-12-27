@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { results, verdict, parity } from '../../src/services/verdict.mjs';
+import { describeSelection, results, verdict, parity } from '../../src/services/verdict.mjs';
 import { checkRun } from '../../src/services/check-run.mjs';
 import { loginCandidate } from '../../src/templates/login.mjs';
 import { draftFiles } from '../../src/workflows/automate/draft.mjs';
@@ -31,11 +31,14 @@ test('empty, missing and nonzero runs cannot pass', () => {
 });
 
 test('migration compares stable identities, rejects missing cases and empty baselines', () => {
-  const before = { status: 'Passed', selected: results(report([])).map(r => r.key) };
-  const after = { status: 'Passed', selected: results(report([], 'ts')).map(r => r.key) };
+  const before = { status: 'Passed', rows: results(report([])) };
+  const after = { status: 'Passed', rows: results(report([], 'ts')) };
   assert.ok(parity(before, after));
-  assert.ok(!parity(before, { ...after, selected: [] }));
-  assert.ok(!parity({ ...before, selected: [] }, { ...after, selected: [] }));
+  assert.ok(!parity(before, { ...after, rows: [] }));
+  assert.ok(!parity({ ...before, rows: [] }, { ...after, rows: [] }));
+  const changed = report([], 'ts');
+  changed.suites[0].specs[0].title = 'OTHER-CASE';
+  assert.ok(!parity(before, { ...after, rows: results(changed) }));
 });
 
 test('migration preserves exact project files within each run and stable keys across runs', t => {
@@ -50,7 +53,41 @@ test('migration preserves exact project files within each run and stable keys ac
   assert.equal(js[0].file, 'tests/api/login.spec.js');
   assert.equal(ts[0].file, 'tests/api/login.spec.ts');
   assert.equal(js[0].key, ts[0].key);
+  assert.notDeepEqual(js[0].identity, ts[0].identity);
   assert.equal(verdict({ rows: js, code: 0 }, ts), 'Incomplete');
+});
+
+test('only the approved path, extension, project and title hierarchy can launch', t => {
+  const { root } = workspace(t);
+  let runs = 0;
+  let source = report(['passed']);
+  const ctx = { runner: (_, __, options, list) => {
+    if (!list) runs++;
+    return { rows: results(source, root), code: 0 };
+  } };
+  source.config = { rootDir: path.join(root, 'tests', 'api') };
+  source.suites[0].specs[0].title = 'login | LOGIN-API-10';
+  const original = structuredClone(source);
+  const { selected } = checkRun(ctx, root, {});
+  assert.equal(describeSelection(selected), 'api | tests/api/login.spec.js | login | LOGIN-API-10');
+  const approved = JSON.parse(JSON.stringify(selected));
+  for (const change of [
+    r => { r.suites[0].specs[0].file = 'login.spec.ts'; },
+    r => { r.config.rootDir = path.join(root, 'other'); },
+    r => { r.suites[0].specs[0].tests[0].projectName = 'other'; },
+    r => {
+      r.suites[0].specs[0].title = 'LOGIN-API-10';
+      r.suites[0].title = 'login';
+    }
+  ]) {
+    source = structuredClone(original);
+    change(source);
+    assert.throws(() => checkRun(ctx, root, {}, approved), { step: 'EX02', message: /exceeds the approved/ });
+    assert.equal(runs, 1);
+  }
+  source = original;
+  assert.equal(checkRun(ctx, root, {}, approved).status, 'Passed');
+  assert.equal(runs, 2);
 });
 
 test('migration requires discovery of every selected file before running tests', t => {

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { check, pretty, say } from '../core/common.mjs';
 import { confirm, permissions } from '../core/permissions.mjs';
 import { writeJSON } from './state.mjs';
+import { exactSelection } from './verdict.mjs';
 
 export function checkID(id, step) {
   check(/^[a-z][a-z0-9_-]{0,47}$/.test(id || '') && !Object.hasOwn(Object.prototype, id),
@@ -20,7 +21,8 @@ export function address(input) {
 
 export function status(ctx) {
   say('ST04', pretty({
-    project: ctx.root, ready: !!ctx.config.ready, approvedRevision: ctx.config.approved || null,
+    project: ctx.root, ready: !!ctx.config.ready,
+    approvedRevision: exactSelection(ctx.config.selection) ? ctx.config.approved || null : null,
     profile: ctx.config.active || null, profiles: Object.keys(ctx.config.profiles), permissions: ctx.policies,
     previousChange: ctx.config.lastChange || null, history: path.join(ctx.dir, 'history')
   }));

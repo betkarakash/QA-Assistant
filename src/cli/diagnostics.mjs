@@ -2,7 +2,7 @@ import { Script } from 'node:vm';
 import { scaffold } from '../templates/scaffold.mjs';
 import { loginCandidate } from '../templates/login.mjs';
 import { draftFiles } from '../workflows/automate/draft.mjs';
-import { results, verdict, parity } from '../services/verdict.mjs';
+import { exactSelection, results, verdict, parity } from '../services/verdict.mjs';
 import { check, say } from '../core/common.mjs';
 
 function sampleReport(extension, attempts) {
@@ -34,6 +34,7 @@ export function selfTest() {
   const converted = results(sampleReport('ts', []));
   const after = results(sampleReport('ts', ['passed']));
   assert(expected[0].key === converted[0].key, 'Preserve logical ID');
+  assert(exactSelection([expected[0].identity]) && !exactSelection([expected[0].key]), 'Require exact approvals');
   assert(verdict({ rows: after, code: 0 }, converted) === 'Passed', 'Complete pass');
   assert(verdict({ rows: after, code: 0 }, expected) === 'Incomplete', 'Changed file after discovery');
   assert(verdict({ rows: [], code: 0 }, expected) === 'Incomplete', 'Empty run');
@@ -43,7 +44,7 @@ export function selfTest() {
     const rows = results(sampleReport('js', attempts));
     assert(verdict({ rows, code: 0 }, expected) === outcome, outcome);
   }
-  assert(!parity({ status: 'Passed', selected: ['a'] }, { status: 'Passed', selected: ['b'] }), 'Missing tests');
+  assert(!parity({ status: 'Passed', rows: expected }, { status: 'Passed', rows: [] }), 'Missing tests');
   let rejected = false;
   try {
     draftFiles('login', { ...plan, files: { '../other.js': 'bad' } });

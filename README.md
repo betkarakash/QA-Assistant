@@ -21,6 +21,7 @@ The preview leaves the destination untouched. Follow the [sample walkthrough](do
 
 | Read | What it covers |
 | --- | --- |
+| [File-by-file guide](document/QA-Assistant-Project-Guide.md) | Walkthrough of the 55 files at `5dc20ec`. The [build tracker](document/PROGRESS.md) records the subsequent fixes. |
 | [MVP 1.0](document/QA-Assistant-MVP.md) | Current scope, stable workflow IDs and open decisions |
 | [Product vision](document/QA-Assistant-Vision.md) | Original goals, design principles and discovery questions |
 | [Pipeline design](document/qa-agent-pipeline-design.md) | Earlier design for Playwright and Azure DevOps, including optional integrations |

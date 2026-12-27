@@ -29,10 +29,29 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | Verified JS-compatible login specs on Windows. Discovery must cover each source and destination spec. |
 | P07 | Model connector and draft contract | Local mock endpoint and replacement model tested. Live provider pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Sample flow tested. Brief input is provisional. |
-| P09 | Execute an approved revision and collect evidence (EX01–EX07) | API and Edge execution tested. Discovery and execution must agree on exact files. Failure classification remains manual. |
-| P10 | Harden approvals, recovery and validation | Rollback tracks created directories and checks their identity. Migration reviews from before the per-file checks require a fresh baseline. |
+| P09 | Execute an approved revision and collect evidence (EX01–EX07) | Approval, discovery and execution check exact file paths, projects and test titles. Failure classification remains manual. |
+| P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
-| P12 | Integration, Windows checks and packaging | Windows CLI, local package, API and Edge runs verified. Linux evidence below is for the earlier build. |
+| P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Recovery and execution fixes · 27 December 2026
+
+The [project guide](QA-Assistant-Project-Guide.md) covers the 55 files in the original `5dc20ec` snapshot. Both issues identified in that review have since been fixed on the foundation branch.
+
+**CT04** · A failed save could remove a copied file in a replacement directory. Rollback now verifies the identities of the written file and every ancestor through the project root. Tests cover identical copies, replaced files, a moved ancestor, restoration in an unchanged folder and recovery of unaffected files.
+
+**EX01 and EX02** · A Playwright configuration could switch from an approved JavaScript test to a same-titled TypeScript test. Approvals now store exact project-relative paths, projects and nested titles. The regression changes discovery without editing the project, checks that execution stops before EX03 and confirms the original selection still works. The JS/TS comparison key is reserved for MG05. [Older approvals need a new review](USAGE.md#reviews-permissions-and-profiles).
+
+**Linux verification** · Node.js 24.24.0, Playwright 1.62.1, headless Chromium and TypeScript 5.9.3. The new rollback and approval regressions failed on the original code. Both original reproductions also passed independently after the fixes.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 40 passed, zero skipped, including the offline self-test and rejection of older approvals. |
+| `npm run test:playwright` | Both scenarios passed, including the JS/TS selection change. |
+| `npm run test:playwright:migration` | Both scenarios passed, including standalone execution, migration, undo and negative checks. |
+| Clean offline package install | All 21 built-in checks passed. A dry run previewed 11 files and left the destination absent. |
+
+The Windows evidence below predates these fixes. This run did not repeat the Windows checks.
 
 ## Windows verification · 26 December 2026
 

@@ -7,7 +7,7 @@ import { checkID } from '../../services/preferences.mjs';
 import { getText, fingerprint } from '../../services/project.mjs';
 import { change } from '../../services/changes.mjs';
 import { checkRun } from '../../services/check-run.mjs';
-import { isPassing } from '../../services/verdict.mjs';
+import { describeSelection, isPassing } from '../../services/verdict.mjs';
 import { record } from '../../services/state.mjs';
 
 export async function migrate(ctx) {
@@ -33,7 +33,7 @@ export async function migrate(ctx) {
     plan.baseline = checkRun(ctx, ctx.root, { ...ctx.selection, requiredSpecs: specs });
     record(ctx, 'Migration baseline', { step: 'MG02', result: plan.baseline });
     check(isPassing(plan.baseline), 'MG02', 'The full baseline did not pass. Conversion stopped.');
-    plan.note = 'Full suite passed before migration\n' + plan.baseline.selected.join('\n');
+    plan.note = 'Full suite passed before migration\n' + describeSelection(plan.baseline.selected);
   }
   return review(ctx, plan);
 }

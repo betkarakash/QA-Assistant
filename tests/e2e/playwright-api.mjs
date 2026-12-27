@@ -6,6 +6,38 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { copyPlaywright, workspace } from '../helpers.mjs';
 
+test('approving JS never authorizes a same-titled TS test when discovery changes', t => {
+  const { root, bootstrap, env, pending, cli, base } = workspace(t);
+  bootstrap();
+  copyPlaywright(root);
+  const marker = path.join(base, 'ran-ts');
+  env.QA_TEST_MARKER = marker;
+  fs.writeFileSync(path.join(root, 'playwright.config.js'), `
+    module.exports = {
+      testDir: './tests',
+      projects: [{ name: 'api', testMatch: '**/*.spec.' + process.env.QA_TEST_EXTENSION }]
+    };
+  `);
+  for (const ext of ['js', 'ts']) {
+    fs.writeFileSync(path.join(root, 'tests/api/login.spec.' + ext), `
+      const { test } = require('playwright/test');
+      test('LOGIN-01', async () => {
+        if (__filename.endsWith('.ts')) require('node:fs').writeFileSync(process.env.QA_TEST_MARKER, 'ran');
+      });
+    `);
+  }
+  env.QA_TEST_EXTENSION = 'js';
+  const approval = pending('adopt', '--allow', 'run');
+  cli(0, 'resume', '--approve', approval, '--allow', 'write');
+  env.QA_TEST_EXTENSION = 'ts';
+  const blocked = cli(2, 'execute', '--allow', 'run');
+  assert.match(blocked, /EX02.*exceeds the approved/);
+  assert.doesNotMatch(blocked, /\[EX03\]/);
+  assert.ok(!fs.existsSync(marker));
+  env.QA_TEST_EXTENSION = 'js';
+  assert.match(cli(0, 'execute', '--allow', 'run'), /Passed \| 1 of 1/);
+});
+
 test('real local API flow, scope checks, independent execution, adoption and stale approval', t => {
   const { root, bootstrap, pending, cli, home, env } = workspace(t);
   bootstrap();

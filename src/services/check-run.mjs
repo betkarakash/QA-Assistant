@@ -1,15 +1,17 @@
 import { check, plain, say } from '../core/common.mjs';
 import { fingerprint } from './project.mjs';
-import { verdict } from './verdict.mjs';
+import { exactSelection, verdict } from './verdict.mjs';
 
 export function checkRun(ctx, root, options, approved) {
   const before = fingerprint(root);
   const selection = ctx.runner(ctx, root, options, true);
   check(selection.code === 0 && selection.rows.length && !selection.errors,
     'EX02', 'Discovery failed or the selection matched no tests.');
-  const selected = selection.rows.map(row => row.key);
-  for (const key of selected) console.log('  ' + plain(key));
-  check(new Set(selected).size === selected.length, 'EX02', 'Ambiguous duplicate test identities.');
+  const selected = selection.rows.map(row => row.identity);
+  check(exactSelection(selected), 'EX02', 'Discovery did not identify the exact test files.');
+  for (const id of selected) console.log('  ' + plain(id.join(' | ')));
+  const keys = selected.map(id => JSON.stringify(id));
+  check(new Set(keys).size === selected.length, 'EX02', 'Ambiguous duplicate test identities.');
   if (options.requiredSpecs) {
     const discovered = new Set(selection.rows.map(row => row.file));
     for (const file of options.requiredSpecs) {
@@ -17,8 +19,8 @@ export function checkRun(ctx, root, options, approved) {
     }
   }
   if (approved) {
-    const accepted = new Set(approved);
-    check(selected.every(key => accepted.has(key)), 'EX02', 'Selection exceeds the approved test scope. Review with Adopt.');
+    const accepted = new Set(approved.map(id => JSON.stringify(id)));
+    check(keys.every(key => accepted.has(key)), 'EX02', 'Selection exceeds the approved test scope. Review with Adopt.');
   }
   if (options.project) {
     for (const name of options.project.split(',')) {
@@ -32,7 +34,7 @@ export function checkRun(ctx, root, options, approved) {
   check(before === fingerprint(root), 'CT03', 'Project changed during discovery. Review again.');
   const actual = ctx.runner(ctx, root, options, false);
   const status = verdict(actual, selection.rows);
-  for (const row of actual.rows) say('EX04', row.state, row.key);
+  for (const row of actual.rows) say('EX04', row.state, row.identity.join(' | '));
   say('EX05', status, '|', actual.rows.length, 'of', selected.length, 'results');
   return { ...actual, status, selected, revision: before };
 }

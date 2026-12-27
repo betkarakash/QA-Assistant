@@ -7,7 +7,17 @@ function state(test, attempts) {
   return attempts.at(-1) || 'incomplete';
 }
 
-// Each row represents the same test across the JS and TS comparison runs.
+// Keep the project, exact file and nested titles as separate fields. A title
+// containing the display separator must not change the identity of a test.
+export function exactSelection(selected) {
+  return Array.isArray(selected) && selected.length > 0 && selected.every(id =>
+    Array.isArray(id) && id.length >= 3 && id.every(part => typeof part === 'string') && id[1].length > 0);
+}
+
+export function describeSelection(selected) {
+  return selected.map(id => id.join(' | ')).join('\n');
+}
+
 export function results(report, root) {
   const rows = [];
   function walk(suite, parent = []) {
@@ -21,13 +31,15 @@ export function results(report, root) {
       const projectFile = root && source
         ? slash(path.relative(root, path.resolve(root, report.config?.rootDir || '.', source)))
         : source;
-      const location = source.replace(/\.(js|ts)$/, '.source');
+      const location = projectFile.replace(/\.(js|ts)$/, '.source');
       for (const test of spec.tests || []) {
         const attempts = test.results || [];
         const outcomes = attempts.map(r => r.status);
-        const key = [test.projectName || '', location, ...titlePath, spec.title].join(' | ');
+        const project = test.projectName || '';
+        const identity = [project, projectFile, ...titlePath, spec.title];
+        const key = JSON.stringify([project, location, ...titlePath, spec.title]);
         rows.push({
-          key, file: projectFile, state: state(test, outcomes), outcomes,
+          identity, key, file: projectFile, state: state(test, outcomes), outcomes,
           title: spec.title, project: test.projectName, expected: test.expectedStatus,
           attempts: attempts.map(r => ({ status: r.status, startTime: r.startTime, duration: r.duration }))
         });
@@ -36,14 +48,15 @@ export function results(report, root) {
     for (const child of suite.suites || []) walk(child, titlePath);
   }
   walk(report);
-  return rows.sort((a, b) => a.key.localeCompare(b.key));
+  return rows.sort((a, b) => JSON.stringify(a.identity).localeCompare(JSON.stringify(b.identity)));
 }
 
 export function verdict(actual, expected) {
   if (!expected.length || !actual.rows.length) return 'Incomplete';
   if (actual.rows.some(r => r.state === 'failed')) return 'Failed';
   const same = actual.rows.length === expected.length &&
-    actual.rows.every((r, i) => r.key === expected[i].key && r.file === expected[i].file);
+    actual.rows.every((r, i) => r.file === expected[i].file &&
+      JSON.stringify(r.identity) === JSON.stringify(expected[i].identity));
   if (actual.code !== 0 || actual.errors || !same) return 'Incomplete';
   if (actual.rows.some(r => r.state === 'flaky')) return 'Flaky';
   return actual.rows.every(r => r.state === 'passed') ? 'Passed' : 'Incomplete';
@@ -51,6 +64,8 @@ export function verdict(actual, expected) {
 
 export const isPassing = result => result.status === 'Passed';
 export function parity(before, after) {
-  return isPassing(before) && isPassing(after) && before.selected.length > 0 &&
-    JSON.stringify(before.selected) === JSON.stringify(after.selected);
+  // MG05 alone may compare the same test across different source extensions.
+  const keys = result => result.rows.map(row => row.key).sort();
+  return isPassing(before) && isPassing(after) && before.rows.length > 0 &&
+    JSON.stringify(keys(before)) === JSON.stringify(keys(after));
 }

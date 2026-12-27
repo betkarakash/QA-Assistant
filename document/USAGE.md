@@ -58,6 +58,8 @@ node .\bin\qa-init.mjs undo --root "$project" --dry-run
 
 ## Reviews, permissions and profiles
 
+**Upgrading from an earlier build** · Execute checks the exact file, extension, Playwright project and full test title path. If EX01 says an older approval lacks exact test paths, use Adopt to review that selection again. If CT03 rejects a pending review for the same reason, restart its workflow. Existing test files stay in place.
+
 With no command, an interactive terminal opens a guided menu. With a command and no `--interactive`, a required review prints a one-use `resume` command. Check the path, diff, permission list and selection before using it. A permission grant alone cannot approve a change. Exit codes are 0 for completion, 1 for failed checks, 2 for a blocker and 3 for a pending decision.
 
 ```powershell
@@ -69,6 +71,8 @@ node .\bin\qa-init.mjs model --root "$project" --name local --url http://127.0.0
 Use `model --name local --confirm` with the same root to reselect a saved profile. An optional `--key-env` accepts only the name of an environment variable. The command above keeps sharing denied. Set `share=ask` to review outgoing requests. A non-demo `automate --feature <id> --brief <text>` can request a draft from an OpenAI-compatible endpoint. The brief is provisional. Keep credentials and private information out of arguments, project names, test titles and model requests.
 
 ## Safety and current limits
+
+If a save fails and CT04 lists unresolved paths, inspect those paths and the local backup before retrying. Automatic rollback leaves replacement files and folders alone, even when their contents match the proposed change.
 
 The CLI stores per-project settings, checkpoints, backups and local history under `~/.qa-assistant/projects/`. Set `QA_HOME` to use another private folder outside the test project. Backups and pending changes contain source files. A working copy uses the project's installed dependencies and runs trusted code with the current user's access. Review project setup and generated code before permitting a run.
 

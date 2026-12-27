@@ -7,7 +7,7 @@ import { files, fingerprint, safePath, stat } from './project.mjs';
 import { put } from './changes.mjs';
 import { record } from './state.mjs';
 import { checkRun } from './check-run.mjs';
-import { parity, isPassing } from './verdict.mjs';
+import { describeSelection, parity, isPassing } from './verdict.mjs';
 import { child } from '../adapters/playwright.mjs';
 
 function stage(ctx, plan) {
@@ -59,7 +59,7 @@ function validationGate(kind, step, finalGate) {
       const checks = kind === 'migrate'
         ? 'Type checking passed for ' + plan.options.requiredSpecs.join(', ') + '.\nFull suite matched the JavaScript baseline'
         : 'Passed checks';
-      const note = checks + '\n' + result.selected.join('\n') +
+      const note = checks + '\n' + describeSelection(result.selected) +
         '\nOnly these tests were verified. Approval saves the displayed patch.';
       return review(ctx, { ...plan, gate: finalGate, question: 'Accept these verified changes?', note, verification: result });
     }
