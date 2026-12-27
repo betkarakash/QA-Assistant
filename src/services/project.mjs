@@ -13,6 +13,13 @@ export function stat(file) {
   return fs.lstatSync(file, { throwIfNoEntry: false });
 }
 
+// Use full-width filesystem identifiers for review and rollback comparisons.
+export const inspect = file => fs.lstatSync(file, { bigint: true, throwIfNoEntry: false });
+
+export function identity(info) {
+  return info && [info.dev, info.ino, info.birthtimeNs].join(':');
+}
+
 export function directory(input) {
   check(input && input.trim(), 'ST01', 'Choose a project folder.');
   const root = path.resolve(input);

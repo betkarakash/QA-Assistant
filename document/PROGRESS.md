@@ -22,8 +22,8 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | Phase | Scope | Feature branch status |
 | --- | --- | --- |
 | P01 | npm package, ES modules and test harness | Implemented. No runtime dependencies. |
-| P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Implemented for the current workflows. |
-| P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks and project lock. |
+| P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Bootstrap now checks the destination and write access offline. Checks for other tasks remain in progress. |
+| P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, project lock and Bootstrap folder revalidation. |
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Read-only map, selected baseline and approval. One root config. |
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | Verified JS-compatible login specs on Windows. Discovery must cover each source and destination spec. |
@@ -33,6 +33,16 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Bootstrap preflight · 27 December 2026
+
+The foundation reached `Dev` and `main` through PRs #1 and #2. The README walkthrough followed in PRs #3 and #4. Work on `feature/project-preflight` started from `Dev` at `409ffbd`.
+
+**ST02 and BS01** · Bootstrap checks whether the target is new or empty. It checks the parent for a new folder and the folder itself for an existing target. A preview can warn about write access without creating a file or requiring npm, Playwright, a browser or a model.
+
+**CT03** · An empty folder and an absent folder previously had the same file fingerprint. A Bootstrap plan now records a fingerprint of the parent and the destination. The CLI checks it again on resume and after the final permission prompt. Older Bootstrap reviews need a fresh plan. See [Bootstrap reviews](USAGE.md#reviews-permissions-and-profiles).
+
+**Verification** · On Linux with Node.js 24.24.0, 47 automated tests and four Playwright scenarios passed with zero skips. The installed package passed all 21 built-in diagnostics. Interactive checks confirmed that replacing the folder during the write prompt blocked creation and that a read-only folder still allowed preview. Windows permission behavior remains to be verified.
 
 ## Recovery and execution fixes · 27 December 2026
 

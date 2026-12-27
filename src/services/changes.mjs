@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { check, say } from '../core/common.mjs';
-import { getText, safePath, stat } from './project.mjs';
+import { getText, identity, inspect, safePath, stat } from './project.mjs';
 import { writeJSON } from './state.mjs';
 
 export function change(ctx, name, after) {
@@ -10,13 +10,6 @@ export function change(ctx, name, after) {
   check(before !== after, 'CT01', 'Unchanged file ' + name);
   return { name, before, after };
 }
-
-// Keep full-width file IDs in memory for this save attempt only.
-function identity(info) {
-  return info && [info.dev, info.ino, info.birthtimeNs].join(':');
-}
-
-const inspect = file => fs.lstatSync(file, { bigint: true, throwIfNoEntry: false });
 
 // Pin every ancestor, including existing folders and the project root. During
 // recovery a missing or replaced directory must never be recreated or reused.
