@@ -1,5 +1,6 @@
 node_modules/
 .npm/
+.vscode/
 *.tgz
 .env
 .env.*

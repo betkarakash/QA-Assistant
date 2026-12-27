@@ -1,0 +1,10 @@
+const { test: base, expect } = require('playwright/test');
+const { start } = require('../demo/server');
+const test=base.extend({
+  demoURL:[async ({},use)=>{
+    const app=await start();
+    try { await use(app.url); } finally { await app.close(); }
+  },{scope:'worker'}],
+  baseURL: async ({ demoURL },use)=>use(demoURL)
+});
+module.exports={test,expect};

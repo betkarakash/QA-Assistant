@@ -1,0 +1,8 @@
+const { test, expect } = require('../../fixtures/test');
+const { LoginPage } = require('../../pages/LoginPage');
+
+test('LOGIN-UI-01 rejects an incorrect access code', async ({page})=>{
+  const login = new LoginPage(page);
+  await login.signIn('sample','wrong');
+  await expect(login.result).toHaveText('Invalid sign-in');
+});
