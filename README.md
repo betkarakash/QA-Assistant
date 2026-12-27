@@ -1,21 +1,109 @@
 # QA Assistant
 
-QA Assistant is a Windows-first command-line tool for QA engineers who build and maintain Playwright suites. Preview changes, review drafts and run approved tests locally. Routine execution works without a model connection.
+QA Assistant is a Windows-first Node.js CLI for creating and maintaining Playwright projects. You review proposed files before they are saved. Once created, the test suite can run directly with Playwright.
 
-**Development build 0.2.0-dev.0** · The sample uses a local sign-in service. Start with the API example to try the complete review and execution cycle without a browser.
+**Private development build `0.2.0-dev.0`** · Start with Bootstrap to create a separate JavaScript project. Previewing and creating it work offline, without a model, browser or global CLI installation.
 
-## Start here
+## Try Bootstrap with Node.js
 
-Use Node.js LTS 22 or newer and npm. After [setting up the Windows checkout](document/WINDOWS.md), run these commands from the repository root.
+Use Node.js LTS 22 or newer. Open a PowerShell terminal in your QA Assistant checkout, in the folder containing `bin`, `src` and `package.json`. For example, if your checkout is at `D:\Codex\QA Assistant`, run the following.
 
 ```powershell
-npm.cmd ci --offline --ignore-scripts --no-audit --no-fund
-npm.cmd test
-node .\bin\qa-init.mjs self-test
-node .\bin\qa-init.mjs bootstrap --demo --dry-run --root "..\QA-Assistant-Demo"
+Set-Location -LiteralPath 'D:\Codex\QA Assistant'
+node --version
+node ./bin/qa-init.mjs --help
+node ./bin/qa-init.mjs self-test
 ```
 
-The preview leaves the destination untouched. Follow the [sample walkthrough](document/USAGE.md) to create a project and try the two review gates. See [the build tracker](document/PROGRESS.md) for test evidence, limitations and what still needs verification.
+### 1. Preview a new project
+
+Choose a new or empty folder beside the checkout. Its parent must already exist. Keep this terminal open so the following commands use the same `$project` variable.
+
+```powershell
+$project = Join-Path (Split-Path -Parent $PWD.Path) 'QA-Assistant-Demo'
+node ./bin/qa-init.mjs bootstrap --root "$project" --demo --dry-run
+```
+
+Check the destination printed at `ST01`. Expect **11 files** at `BS02` and a dry-run message at `RP01`. The preview leaves the destination and local settings untouched.
+
+### 2. Create the files
+
+```powershell
+node ./bin/qa-init.mjs bootstrap --root "$project" --demo --interactive
+```
+
+Review the proposed changes. If the location and files look right, enter `y` at the `BS03` approval prompt and again when asked to allow the write. Wait for **`[BS04] Scaffold created`** before continuing.
+
+```powershell
+node ./bin/qa-init.mjs status --root "$project"
+Get-ChildItem -LiteralPath $project -Force
+```
+
+Expect `"ready": true`, a Playwright configuration, page objects, fixtures, a local demo server and empty UI and API test folders. An empty suite has no test result. **You can stop here to test Bootstrap alone.**
+
+For a clean project without the login demo, omit `--demo` in **both** Bootstrap commands and choose a fresh folder. The standard preview contains **9 files**, including placeholders for the two test directories.
+
+### 3. Optional · Run the first API test
+
+The demo includes a local sign-in service. Install Playwright in the generated project using npm. The install needs network access unless the packages are cached. No browser or AI credentials are needed for this API example.
+
+```powershell
+npm.cmd --prefix "$project" install
+node ./bin/qa-init.mjs automate --root "$project" --demo --project api --interactive
+```
+
+Review the UI and API drafts at `AU07`. Allow the run to check the API case in a temporary working copy. Review the evidence at `AU09` and allow the write if satisfied. After `AU10`, run the approved API case and then run it independently with Playwright.
+
+```powershell
+node ./bin/qa-init.mjs execute --root "$project" --project api --interactive
+npm.cmd --prefix "$project" test -- --project=api
+```
+
+Expect one passing test. `LOGIN-API-01` submits a wrong access code and checks for HTTP 401 and the message `Invalid sign-in`. Only the API selection was verified here. See [the walkthrough](document/USAGE.md) for browser setup and approving a wider selection.
+
+## Other ways to use the CLI
+
+Run `node ./bin/qa-init.mjs` for the guided menu, or use `node ./bin/qa-init.mjs <command> --root "$project"` with the commands below.
+
+| Command | When to use it |
+| --- | --- |
+| `inspect` | Inventory an existing project without executing its code. |
+| `adopt` | Capture a passing baseline and review an existing suite or an expanded selection. |
+| `migrate --feature login` | Preview with `--dry-run` before converting compatible login specs to TypeScript. |
+| `automate` | Use the demo or supply a feature and brief to a configured model. Review the draft and final scripts separately. |
+| `execute` | Run an approved selection. Use `--project api` or `--match "LOGIN-API-01"` to narrow it. |
+| `status` | View project readiness, permissions and the local history location. |
+| `undo` | Review a reversal of the most recent assistant file change. |
+
+Use `--interactive` for prompts. A scripted review pauses with exit code `3` and prints a one-use `resume` command. Review its scope before accepting. Exit code `0` means completed, `1` means failed checks and `2` means blocked. [Permissions and model profiles](document/USAGE.md#reviews-permissions-and-profiles) are specific to each project.
+
+## Troubleshooting and known limitations
+
+| Symptom | What to do |
+| --- | --- |
+| Node cannot find `qa-init.mjs` | Open the assistant checkout and confirm `Test-Path ./bin/qa-init.mjs` returns `True`. Keep the generated project separate. |
+| `ST01` or `BS01` stops Bootstrap | Check the parent path and choose a new or empty folder. Use `inspect` for an existing suite. Keep existing files intact. |
+| No tests after Bootstrap | Bootstrap prepares the folders. Use Automate to add the first reviewed tests. |
+| `ST02` reports missing project tools | Run the npm install in the generated project. Migration also requires TypeScript and `@types/node`. |
+| `CT03` rejects a stale review | Restart the relevant workflow and review the changed inputs. |
+| `CT04` lists unresolved paths | Inspect the listed files and the local backup before retrying. Rollback preserves independent replacements. |
+| `EX01` or `EX02` blocks execution | Check the target, project, exact file and test title. Use Adopt to review a changed selection or renew older approvals that lack exact file paths. |
+
+Only run code you trust. A temporary working copy uses your account's permissions. Keep credentials out of briefs and version control. Settings, reviews, backups and history live under `~/.qa-assistant/projects/` by default.
+
+Adopt currently expects one root Playwright config. Migration preserves compatible JavaScript logic and checks TypeScript parity. It cannot rewrite complex shared modules. Model tests use a mock. Live-provider validation, Windows revalidation of the latest fixes, Firefox and WebKit are still pending.
+
+## Upcoming milestones
+
+| Order | Planned work |
+| --- | --- |
+| 1 · P02–P03 | Check prerequisites per task and improve recovery when a review is interrupted. |
+| 2 · P04–P06 | Verify Bootstrap across environments, map shared fixtures during Adopt and expand migration support. |
+| 3 · P07–P08 | Verify a real model and trace acceptance criteria through case design and both QA reviews. |
+| 4 · P09–P11 | Expand execution filters, regression coverage, failure analysis and per-case evidence. |
+| 5 · P12 | Validate Windows, supported browsers and clean package installation for release. |
+
+See the [build tracker](document/PROGRESS.md) for test results and the two resolved rollback and approval issues. To check the assistant itself, run `npm.cmd test` from this repository. The [Windows guide](document/WINDOWS.md) covers setup and the optional end-to-end tests.
 
 ## Design documents
 
@@ -33,9 +121,9 @@ Use the MVP for current decisions where earlier proposals differ. The commands i
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Initial documentation and successful releases |
+| `main` | Validated foundation and subsequent releases |
 | `Dev` | Integration branch. Merge features here through reviewed pull requests after checks pass. |
-| `codex/qa-assistant-foundation` | First feature branch, based on the same initial documentation as `Dev` |
+| `codex/qa-assistant-foundation` | Original foundation, merged through PRs #1 and #2 |
 | `feature/*` | Subsequent features branch from `Dev` and target `Dev` in their pull requests. |
 | `release/*` | Cut from `Dev` for release validation. Bring any release fixes back to `Dev`. |
 
