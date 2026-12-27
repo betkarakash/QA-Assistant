@@ -9,7 +9,9 @@ $project = Join-Path (Split-Path -Parent $PWD.Path) 'QA-Assistant-Demo'
 node .\bin\qa-init.mjs bootstrap --root "$project" --demo --dry-run
 ```
 
-Check the destination printed beside ST01. The preview shows the exact source of each proposed file. No folder, history or dependencies are created by a dry run.
+Check the destination printed beside ST01. At ST02 Bootstrap identifies a new folder or an existing empty folder and checks write access to the location it would use. A read-only preview can still display the plan if writing is unavailable. Choose a writable destination before creating files. The check uses filesystem metadata and creates no probe files. It cannot guarantee that a later write will succeed.
+
+The preview shows the exact source of each proposed file. No folder, history or dependencies are created by a dry run.
 
 ## 2. Create the project
 
@@ -57,6 +59,8 @@ node .\bin\qa-init.mjs undo --root "$project" --dry-run
 ```
 
 ## Reviews, permissions and profiles
+
+**Bootstrap reviews** · Leave the destination and its parent in place while reviewing. If the target was absent, let Bootstrap create it. Creating a folder manually after review, swapping an empty folder or replacing its parent requires a fresh Bootstrap plan. Reviews saved before this check also need a fresh plan. If CT03 stops the operation, rerun the preview and review the new plan.
 
 **Upgrading from an earlier build** · Execute checks the exact file, extension, Playwright project and full test title path. If EX01 says an older approval lacks exact test paths, use Adopt to review that selection again. If CT03 rejects a pending review for the same reason, restart its workflow. Existing test files stay in place.
 

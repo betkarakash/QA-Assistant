@@ -41,6 +41,44 @@ test('permission alone cannot approve writes, and saved decisions cannot be repl
   assert.ok(!fs.existsSync(path.join(root, 'demo')));
 });
 
+test('Bootstrap checks both destination types offline and keeps the preview read-only', t => {
+  const { cli, pending, root, home } = workspace(t);
+  const fresh = cli(0, 'bootstrap', '--dry-run');
+  assert.match(fresh, /\[ST02\] New folder/);
+  assert.match(fresh, /\[BS02\] 9 files/);
+  assert.ok(!fs.existsSync(root));
+  fs.mkdirSync(root);
+  const empty = cli(0, 'bootstrap', '--demo', '--dry-run');
+  assert.match(empty, /\[ST02\] Empty folder/);
+  assert.match(empty, /\[BS02\] 11 files/);
+  assert.deepEqual(fs.readdirSync(root), []);
+  assert.ok(!fs.existsSync(home));
+  const id = pending('bootstrap');
+  assert.match(cli(0, 'resume', '--approve', id, '--allow', 'write'), /BS04/);
+  assert.ok(fs.existsSync(path.join(root, 'playwright.config.js')));
+});
+
+test('Bootstrap cannot resume against a replacement empty directory', t => {
+  const { cli, pending, root } = workspace(t);
+  fs.mkdirSync(root);
+  const id = pending('bootstrap');
+  fs.renameSync(root, root + '-original');
+  fs.mkdirSync(root);
+  assert.match(cli(2, 'resume', '--approve', id, '--allow', 'write'), /CT03.*destination/);
+  assert.deepEqual(fs.readdirSync(root), []);
+  assert.deepEqual(fs.readdirSync(root + '-original'), []);
+});
+
+test('a folder created after review requires a fresh Bootstrap plan', t => {
+  const { cli, pending, root } = workspace(t);
+  const id = pending('bootstrap');
+  fs.mkdirSync(root);
+  assert.match(cli(2, 'resume', '--approve', id, '--allow', 'write'), /CT03.*destination/);
+  assert.deepEqual(fs.readdirSync(root), []);
+  const fresh = pending('bootstrap');
+  assert.match(cli(0, 'resume', '--approve', fresh, '--allow', 'write'), /BS04/);
+});
+
 test('Execute rejects an older ambiguous approval before Playwright discovery', t => {
   const { cli, root, home, bootstrap } = workspace(t);
   bootstrap();

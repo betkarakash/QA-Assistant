@@ -3,7 +3,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { check, digest, pretty, plain, say } from './common.mjs';
 import { confirm, permit } from './permissions.mjs';
-import { directory, fingerprint, getText, readJSON, stat } from '../services/project.mjs';
+import { directory, fingerprint, getText, readJSON } from '../services/project.mjs';
+import { bootstrapPreflight } from '../services/preflight.mjs';
 import { record, writeJSON } from '../services/state.mjs';
 import { exactSelection } from '../services/verdict.mjs';
 
@@ -21,7 +22,9 @@ function verify(ctx, plan) {
   check(plan.policy === digest(pretty(readJSON(ctx.settings, null))),
     'CT03', 'Settings changed. Prepare a fresh review.');
   if (plan.kind === 'bootstrap') {
-    check(!stat(ctx.root) || !fs.readdirSync(ctx.root).length, 'BS01', 'Destination is no longer empty.');
+    const { destination } = bootstrapPreflight(ctx.root, { preview: ctx.flags['dry-run'] });
+    check(plan.destination === destination, 'CT03',
+      'Bootstrap destination changed or this review predates the folder check. Run bootstrap again.');
   }
   if (plan.kind === 'migrate') {
     check(plan.options?.requiredSpecs?.length, 'CT03',
