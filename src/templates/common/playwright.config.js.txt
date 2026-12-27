@@ -1,0 +1,17 @@
+const { defineConfig } = require('playwright/test');
+
+module.exports = defineConfig({
+  testDir: './tests',
+  use: { baseURL: process.env.QA_BASE_URL, trace: 'off' },
+  projects: [
+    { name: 'api', testMatch: /[\\/]api[\\/].*\.spec\.[jt]s$/ },
+    ...['chromium', 'firefox', 'webkit'].map(browserName => ({
+      name: browserName,
+      testMatch: /[\\/]ui[\\/].*\.spec\.[jt]s$/,
+      use: {
+        browserName,
+        ...(browserName === 'chromium' && process.env.QA_CHANNEL ? { channel: process.env.QA_CHANNEL } : {})
+      }
+    }))
+  ]
+});

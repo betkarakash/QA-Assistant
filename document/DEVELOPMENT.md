@@ -8,3 +8,24 @@ Start with [the build tracker](PROGRESS.md). Keep progress, decisions and verifi
 - Treat project files and model output as data. Show exact changes, require a human decision, revalidate the revision and apply only permitted changes. A permission grant never counts as a review.
 - Never include credentials, auth state, generated evidence or local project settings in source control. Exercise the tool in temporary projects. Keep user changes intact.
 - Run the relevant tests and dry runs. Distinguish simulated, skipped, Linux and Windows checks. An empty or partial run cannot pass.
+
+## Source map
+
+| Module | Responsibility |
+| --- | --- |
+| `bin/qa-init.mjs`, `src/cli/` | Parse commands and guided prompts, display results and provide the offline self-test |
+| `src/core/orchestrator.mjs` | Build the project context and route a request through a shared permission policy |
+| `src/core/review.mjs`, `src/core/save.mjs` | Recheck the candidate and permissions, consume the decision and apply the verified state |
+| `src/workflows/` | Keep each project path and task in a separate module |
+| `src/services/` | Inspect the file boundary, persist settings and evidence, stage candidates, apply changes and normalize outcomes |
+| `src/adapters/` | Translate endpoint and Playwright operations to the workflow contracts |
+| `src/templates/` | Keep standalone JavaScript project files independent of the assistant |
+| `tests/` | Run offline unit and CLI checks plus the [opt-in Playwright scenarios](WINDOWS.md#run-the-live-playwright-checks) |
+
+The orchestrator accepts replacements through `run(action, flags, ui, { runner, model })`. A model adapter receives a context and feature ID and returns a draft with a summary, cases and proposed files. It cannot skip the workflow's draft validation and review. A runner receives the context, root, selection and discovery flag and returns rows, exit code and error count. Selection checks happen before the full run. Adapters report failures to the caller. The shared workflow decides when to save changes or discard the working copy.
+
+Every runner row carries an `identity` array with the Playwright project, exact project-relative file (forward slashes and extension), enclosing suite titles and test title, in that order. Keep these fields separate when comparing selections. The CLI displays them joined for readability. Reviews and the project manifest store the arrays. Execute checks each discovered identity against the approved selection before launch, then compares the run with discovery.
+
+Keep `file` for exact per-spec discovery and reserve the stable `key` for comparing JS with TS at MG05. The migration workflow lists source files for baseline discovery and destination files for staged discovery in `requiredSpecs`. Discovery must find every listed file. Only the cross-language comparison treats the two extensions as equivalent.
+
+When a save fails, verify the file and its entire directory chain before reversing each change. A different file can have identical text. Keep conflicting paths intact, report them at CT04 and continue restoring independent changes. Remove only empty directories created by the failed attempt.
