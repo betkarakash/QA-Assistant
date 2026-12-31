@@ -27,12 +27,18 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Static import/caller and fixture-scope hints, selected baseline and approval. One root config; controlled editing of existing shared code remains pending. |
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | JS-compatible spec migration, exact discovery, project-aware type checking and static external-caller check. Complex type inference and rewriting shared modules remain pending. |
-| P07 | Model connector and draft contract | Local mock endpoint and replacement model tested. Live provider pending. |
+| P07 | Model connector and draft contract | Permission-gated synthetic model check and numeric provider usage history. Local mock/replacement model tested; actual provider and usage-limit decision pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Sample flow tested. Brief input is provisional. |
 | P09 | Execute an approved revision and collect evidence (EX01–EX07) | Approval, discovery and execution check exact file paths, projects and test titles. Failure classification remains manual. |
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Model readiness · 31 December 2026
+
+**AU01–AU06** · `model-check` uses only a synthetic requirement with the selected adapter, requires the usual share authorization, and validates the draft contract without saving project files or executing tests. Record numeric provider-reported prompt/completion/total counts in local history when available; never estimate missing usage or retain raw prompts, responses, or keys in the usage record. No provider fallback and no usage cap added. Q14 remains provisional.
+
+**Verification** · 64 automated tests passed. Mock integration coverage demonstrates dry-run and denied-share behavior, synthetic-only sharing, draft validation and numeric-only history. A reachable real model profile and authorized live verification remain pending.
 
 ## Project-aware migration · 31 December 2026
 
