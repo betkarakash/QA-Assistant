@@ -5,9 +5,11 @@ import { getText, fingerprint } from '../../services/project.mjs';
 import { record } from '../../services/state.mjs';
 import { loginCandidate } from '../../templates/login.mjs';
 import { draftFiles } from './draft.mjs';
+import { executionPreflight, selectionPreflight } from '../../services/preflight.mjs';
 
 export async function automate(ctx) {
   const { flags, config, root, inventory, selection } = ctx;
+  selectionPreflight(selection);
   const feature = checkID(flags.demo ? 'login' : flags.feature, 'AU01');
   check(!flags.demo || config.demo, 'AU01', 'Use --demo only in the sample scaffold.');
   check(!inventory.specs.some(n => n.split('/').at(-1) === feature + '.spec.ts'),
@@ -31,6 +33,7 @@ export async function automate(ctx) {
     return say('AU01', 'Would request a draft for ' + feature + ' from the selected provider. No data sent.');
   }
 
+  if (!flags['dry-run']) executionPreflight(ctx, root, selection, { advisory: true });
   const start = fingerprint(root);
   const proposal = flags.demo ? loginCandidate() : await ctx.model(ctx, feature);
   check(start === fingerprint(root), 'CT03', 'Project changed while drafting.');

@@ -29,8 +29,9 @@ async function dispatch(ctx, action) {
   ctx.inventory = inventory(ctx.root);
   if (action === 'inspect' || action === 'adopt') say('AD01', pretty(ctx.inventory));
   if (action === 'inspect') return;
-  check(ctx.inventory.runner && ctx.inventory.config.length === 1,
-    'AD01', 'Expected a Playwright dependency and one root Playwright config.');
+  check(ctx.inventory.runner, 'AD01', 'The project package.json must declare playwright or @playwright/test.');
+  check(ctx.inventory.config.length === 1, 'AD01',
+    'Expected exactly one root Playwright configuration. Use inspect to check the project layout.');
   if (action !== 'adopt') check(ctx.config.ready, 'ST04', 'Bootstrap or adopt this project first.');
   ctx.selection = { project: ctx.flags.project || '', match: ctx.flags.match || '' };
   return tasks[action](ctx);

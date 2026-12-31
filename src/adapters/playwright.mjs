@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { check, error, say } from '../core/common.mjs';
 import { results } from '../services/verdict.mjs';
+import { playwrightTool, selectionPreflight } from '../services/preflight.mjs';
 
 export function child(ctx, root, entry, args) {
   check(fs.existsSync(entry), 'ST02', 'Missing project tool. Install project dependencies first.');
@@ -20,19 +20,16 @@ export function child(ctx, root, entry, args) {
 }
 
 export function playwright(ctx, root, options, list = false) {
-  const cli = ['@playwright/test/cli.js', 'playwright/cli.js']
-    .map(f => path.join(root, 'node_modules', f)).find(f => fs.existsSync(f));
-  check(cli, 'ST02', 'Install Playwright locally in the test project with npm install.');
+  selectionPreflight(options);
+  const cli = playwrightTool(root);
   const args = ['test', '--reporter=json', '--workers=1'];
   if (list) args.push('--list');
   if (options.project) {
     for (const name of options.project.split(',')) {
-      check(/^[\w .-]{1,80}$/.test(name), 'EX02', 'Invalid Playwright project name.');
       args.push('--project=' + name);
     }
   }
   if (options.match) {
-    check(options.match.length <= 120, 'EX02', 'Use a short literal test title or case ID.');
     args.push('--grep=' + options.match.replace(/[.*+?^$()|[\]\\]/g, '\\$&'));
   }
   say(list ? 'EX02' : 'EX03', args.join(' '));
@@ -43,3 +40,6 @@ export function playwright(ctx, root, options, list = false) {
   }
   return { rows: results(report, root), code: output.status, errors: report.errors?.length || 0 };
 }
+
+// The orchestrator only uses this hook for operations that require the runner.
+playwright.preflight = playwrightTool;

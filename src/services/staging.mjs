@@ -9,6 +9,7 @@ import { record } from './state.mjs';
 import { checkRun } from './check-run.mjs';
 import { describeSelection, parity, isPassing } from './verdict.mjs';
 import { child } from '../adapters/playwright.mjs';
+import { executionPreflight, typeScriptTools } from './preflight.mjs';
 
 function stage(ctx, plan) {
   const deps = path.join(ctx.root, 'node_modules');
@@ -34,7 +35,7 @@ function stage(ctx, plan) {
         '--types', 'node', '--allowJs', '--skipLibCheck',
         ...plan.options.requiredSpecs.map(file => './' + file)
       ];
-      const tsc = child(ctx, scratch, path.join(linked, 'typescript', 'bin', 'tsc'), args);
+      const tsc = child(ctx, scratch, typeScriptTools(scratch), args);
       check(tsc.status === 0, 'MG05', 'Type checking failed. Check imports and types. No changes applied.');
     }
     const result = checkRun(ctx, scratch, plan.options);
@@ -50,6 +51,9 @@ function validationGate(kind, step, finalGate) {
   return {
     kind,
     needs: ['run'],
+    preflight(ctx, plan) {
+      executionPreflight(ctx, ctx.root, plan.options, { typecheck: kind === 'migrate' });
+    },
     async perform(ctx, plan) {
       say(step, 'Verifying in a temporary working copy.');
       const result = stage(ctx, plan);
