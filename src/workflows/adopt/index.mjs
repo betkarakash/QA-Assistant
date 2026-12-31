@@ -12,6 +12,7 @@ export async function adopt(ctx) {
   selectionPreflight(ctx.selection);
   const plan = makePlan(ctx, 'adopt', 'AD03', 'Approve these conventions and this selection for execution?', [],
     { inventory, note: pretty(inventory) });
+  check(ctx.inventoryRevision === plan.revision, 'CT03', 'Project changed after mapping. Inspect again.');
   if (!ctx.flags['dry-run']) {
     executionPreflight(ctx, ctx.root, ctx.selection);
     await permit(ctx, 'run', 'Discover and run selected existing tests, including project setup code.');

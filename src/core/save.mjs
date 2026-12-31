@@ -1,5 +1,6 @@
 import { check, digest, say } from './common.mjs';
 import { apply } from '../services/changes.mjs';
+import { mapConventions } from '../services/conventions.mjs';
 import { fingerprint, inventory } from '../services/project.mjs';
 import { record } from '../services/state.mjs';
 
@@ -50,6 +51,7 @@ export const saveGates = {
   }),
   MG06: saveGate('migrate', 'MG06', 'Feature converted', (next, plan, ctx) => {
     next.mapping = inventory(ctx.root);
+    next.mapping.conventions = mapConventions(ctx.root, next.mapping);
     delete next.features[plan.feature];
   }),
   AU09: saveGate('automate', 'AU10', 'Scripts approved', (next, plan) => {

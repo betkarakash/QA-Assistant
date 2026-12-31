@@ -25,7 +25,7 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Task-specific local tool, selection and model checks are implemented on the workflow-preflight branch. Browser and fixture availability are resolved only during permitted execution; Windows validation remains pending. |
 | P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, lock ownership, durable effect marker and manually confirmed interrupted-run recovery. No automatic partial-write repair. |
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
-| P05 | Adopt existing conventions and baseline (AD01–AD04) | Read-only map, selected baseline and approval. One root config. |
+| P05 | Adopt existing conventions and baseline (AD01–AD04) | Static import/caller and fixture-scope hints, selected baseline and approval. One root config; controlled editing of existing shared code remains pending. |
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | Verified JS-compatible login specs on Windows. Discovery must cover each source and destination spec. |
 | P07 | Model connector and draft contract | Local mock endpoint and replacement model tested. Live provider pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Sample flow tested. Brief input is provisional. |
@@ -33,6 +33,12 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Adopt convention mapping · 31 December 2026
+
+**AD01–AD04** · Inspect and Adopt now collect bounded static module, fixture, page-object, helper and specification mappings. Local imports, shared-module callers and transitive affected specifications are hints, not an authorization to edit or a proven runtime dependency graph. Scope and extension hints are visible; unresolved relative imports, aliases, dynamic calls and omitted source are counted without printing source or raw unresolved paths. Inspection is read-only and a changed inventory invalidates Adopt's review. The approved inventory is saved with the baseline and refreshed after a successful feature migration. Real fixture execution remains permission-gated.
+
+**Verification** · Linux: 61 automated tests passed, including three new mapping tests; both live API scenarios passed. Support for editing user-owned shared fixtures and tests still requires a separate scoped authoring implementation.
 
 ## Interrupted workflow recovery · 31 December 2026
 
