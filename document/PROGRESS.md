@@ -30,9 +30,15 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P07 | Model connector and draft contract | Permission-gated synthetic model check and numeric provider usage history. Local mock/replacement model tested; actual provider and usage-limit decision pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Exact requirement quotations, criteria-to-case links, explicit gaps and optional TypeScript authoring with staged type checks. Brief input format, general framework authoring and shared-component edits remain provisional/pending. |
 | P09 | Execute an approved revision and collect evidence (EX01–EX07) | Exact approval and project/title/feature/spec/tag filters; structured attempt evidence and categorical failure hints. Confirmed failure cause and ownership require QA. |
-| P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
+| P10 | Harden approvals, recovery and validation | Rollback verifies file and directory identities; hard-exit and replaced-lock regressions verify safe interruption handling. Recovery identifies the backup run and never asserts that partial writes were rolled back. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Interrupted-save safety · 31 December 2026
+
+**CT03–CT04** · Status identifies the interrupted run ID so its backup can be located. Lock cleanup preserves a replacement rather than deleting it; recovery stops if a recorded lock or review marker has changed. A hard-exit regression terminates the process after approved files and backup are written but before the manifest is committed. Recovery retains the backup, does not claim the project is ready, preserves a subsequent manual edit and blocks reuse of that approval. These are local safety checks, not automatic rollback or a guarantee against arbitrary external modification.
+
+**Verification** · All 72 automated tests passed, including six recovery integration tests, including the actual hard exit and lock replacement. Windows verification remains pending.
 
 ## Execution selection and evidence · 31 December 2026
 
