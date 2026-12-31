@@ -26,6 +26,7 @@ undo                                    Review the most recent file change
 resume --approve <id>                   Accept one exact saved review
 status                                  Show project settings, pending reviews and recovery status
 recover --dry-run | --confirm           Inspect or record a dead workflow without changing project files
+model-check --dry-run | --allow share    Check selected model with synthetic requirements only
 model --name <name> [--url <base/v1> --model <id> --key-env <variable>] --confirm
 permissions --set <action>=<allow|ask|deny> --confirm
 

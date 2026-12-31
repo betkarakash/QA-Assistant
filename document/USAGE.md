@@ -91,6 +91,15 @@ node .\bin\qa-init.mjs model --root "$project" --name local --url http://127.0.0
 
 Use `model --name local --confirm` with the same root to reselect a saved profile. An optional `--key-env` accepts only the name of an environment variable. The command above keeps sharing denied. Set `share=ask` to review outgoing requests. A non-demo `automate --feature <id> --brief <text>` can request a draft from an OpenAI-compatible endpoint. The brief is provisional. Keep credentials and private information out of arguments, project names, test titles and model requests.
 
+## Check a configured model without using project evidence
+
+```powershell
+node .\bin\qa-init.mjs model-check --root "$project" --dry-run
+node .\bin\qa-init.mjs model-check --root "$project" --allow share
+```
+
+The first command is offline; the second uses the active model profile and sends only a built-in synthetic requirement after the project's share permission allows it. It validates the returned draft contract without applying the proposed files, running the test suite or contacting an application. It is not proof that generation for a real feature or the generated tests will pass. Keep the API key in its configured environment variable. Local JSON history records only numeric token counts reported by providers, if present, and the selected profile; no raw response, API key or prompt is saved by usage logging. Usage limits remain provisional (Q14).
+
 ## Recover an interrupted workflow
 
 Use the following commands from the assistant checkout:

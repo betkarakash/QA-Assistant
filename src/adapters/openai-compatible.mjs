@@ -19,6 +19,19 @@ export function modelPreflight(ctx) {
   return { endpoint, model: client.model, key };
 }
 
+
+// Persist only numeric token accounting supplied by the provider. Do not
+// estimate missing usage or retain arbitrary provider response fields.
+export function normalizeUsage(input) {
+  const result = {};
+  for (const [field, name] of [['prompt_tokens', 'promptTokens'],
+    ['completion_tokens', 'completionTokens'], ['total_tokens', 'totalTokens']]) {
+    const value = input?.[field];
+    if (Number.isSafeInteger(value) && value >= 0) result[name] = value;
+  }
+  return Object.keys(result).length ? result : null;
+}
+
 export async function modelCandidate(ctx, feature) {
   const { endpoint, model, key } = modelPreflight(ctx);
   const text = ctx.flags.brief;
@@ -43,14 +56,16 @@ export async function modelCandidate(ctx, feature) {
     throw error('AU01', 'Could not reach the selected model endpoint. Check its address, service and network. No provider switch attempted.');
   }
   check(response.ok, 'AU01', 'The selected provider returned HTTP ' + response.status + '. No provider switch attempted.');
-  let candidate;
-  try {
-    const payload = await response.json();
-    if (payload.usage?.total_tokens) say('AU01', 'Total tokens', payload.usage.total_tokens);
-    candidate = JSON.parse(payload.choices[0].message.content);
-  } catch {
-    throw error('AU06', 'Expected a JSON proposal. No project files changed.');
+  let payload, candidate;
+  try { payload = await response.json(); }
+  catch { throw error('AU06', 'Expected a JSON proposal. No project files changed.'); }
+  const usage = normalizeUsage(payload?.usage);
+  if (usage) {
+    if (usage.totalTokens !== undefined) say('AU01', 'Total tokens', usage.totalTokens);
+    ctx.onModelUsage?.(usage);
   }
+  try { candidate = JSON.parse(payload.choices[0].message.content); }
+  catch { throw error('AU06', 'Expected a JSON proposal. No project files changed.'); }
   check(!candidate?.question, 'AU04', 'Clarification requested. ' + String(candidate?.question).slice(0, 500), 3);
   return candidate;
 }

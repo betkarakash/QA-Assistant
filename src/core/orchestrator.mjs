@@ -6,7 +6,7 @@ import { saveGates } from './save.mjs';
 import { validationGates } from '../services/staging.mjs';
 import { mapConventions } from '../services/conventions.mjs';
 import { directory, fingerprint, inventory } from '../services/project.mjs';
-import { context, recover, withLock } from '../services/state.mjs';
+import { context, record, recover, withLock } from '../services/state.mjs';
 import { preference, status } from '../services/preferences.mjs';
 import { bootstrap } from '../workflows/bootstrap/index.mjs';
 import { adopt } from '../workflows/adopt/index.mjs';
@@ -15,14 +15,16 @@ import { automate } from '../workflows/automate/index.mjs';
 import { execute } from '../workflows/execute/index.mjs';
 import { undo } from '../workflows/undo.mjs';
 import { playwright } from '../adapters/playwright.mjs';
+import { modelCheck } from '../workflows/model-check.mjs';
 import { modelCandidate } from '../adapters/openai-compatible.mjs';
 
-const tasks = { bootstrap, adopt, migrate, automate, execute, undo, resume, status, recover };
+const tasks = { bootstrap, adopt, migrate, automate, execute, undo, resume, status, recover, 'model-check': modelCheck };
 export const actions = [...Object.keys(tasks), 'permissions', 'model', 'inspect'];
 
 async function dispatch(ctx, action) {
   if (action === 'status') return status(ctx);
   if (action === 'recover') return recover(ctx);
+  if (action === 'model-check') return modelCheck(ctx);
   if (action === 'model' || action === 'permissions') return preference(ctx, action);
   await permit(ctx, 'read', 'Read relevant project files in ' + ctx.root);
   if (action === 'bootstrap' || action === 'resume') return tasks[action](ctx);
@@ -52,6 +54,7 @@ export async function run(action, flags, ui, { runner = playwright, model = mode
   ctx.gates = { ...saveGates, ...validationGates };
   ctx.runner = runner;
   ctx.model = model;
+  ctx.onModelUsage = usage => record(ctx, 'Model usage', { step: 'AU01', profile: ctx.config.active, usage });
   say('ST01', ctx.root);
   if (flags['dry-run'] || action === 'inspect' || action === 'status' || action === 'recover') return dispatch(ctx, action);
   return withLock(ctx, () => dispatch(ctx, action), action);

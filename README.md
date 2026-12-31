@@ -73,6 +73,7 @@ Run `node ./bin/qa-init.mjs` for the guided menu, or use `node ./bin/qa-init.mjs
 | `automate` | Use the demo or supply a feature and brief to a configured model. Review the draft and final scripts separately. |
 | `execute` | Run an approved selection. Use `--project api` or `--match "LOGIN-API-01"` to narrow it. |
 | `status` | View project readiness, permissions and the local history location. |
+| `model-check` | Validate a configured model's draft response using synthetic requirements only, without writing project files. |
 | `undo` | Review a reversal of the most recent assistant file change. |
 | `recover --dry-run` | Inspect an interrupted workflow; use `--confirm` to record and clear a verified dead lock without changing project files. |
 
