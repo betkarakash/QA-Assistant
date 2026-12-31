@@ -19,6 +19,8 @@ export function child(ctx, root, entry, args) {
   return result;
 }
 
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export function playwright(ctx, root, options, list = false) {
   selectionPreflight(options);
   const cli = playwrightTool(root);
@@ -29,9 +31,12 @@ export function playwright(ctx, root, options, list = false) {
       args.push('--project=' + name);
     }
   }
-  if (options.match) {
-    args.push('--grep=' + options.match.replace(/[.*+?^$()|[\]\\]/g, '\\$&'));
-  }
+  if (options.tag) {
+    const tag = '(?:^|\\s)' + escapeRegex(options.tag) + '(?:\\s|$)';
+    args.push('--grep=' + (options.match ? '^(?=.*' + escapeRegex(options.match) + ')(?=.*' + tag + ')' : tag));
+  } else if (options.match) args.push('--grep=' + escapeRegex(options.match));
+  if (options.files) args.push(...options.files.map(file =>
+    '(^|[\\\\/])' + file.split('/').map(escapeRegex).join('[\\\\/]') + '$'));
   say(list ? 'EX02' : 'EX03', args.join(' '));
   const output = child(ctx, root, cli, args);
   let report;

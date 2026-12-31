@@ -43,7 +43,13 @@ The TypeScript draft is checked in staging before selected tests run. A feature 
 node .\bin\qa-init.mjs execute --root "$project" --project api --interactive
 ```
 
-Expect one API result. To verify independence, run the saved suite directly.
+Expect one API result. Additional Execute filters are available; they always operate inside the approved selection:
+```powershell
+node .\bin\qa-init.mjs execute --root "$project" --feature login --project api --interactive
+node .\bin\qa-init.mjs execute --root "$project" --spec tests/api/login.spec.js --interactive
+node .\bin\qa-init.mjs execute --root "$project" --tag '@smoke' --interactive
+```
+The tag must exist in the approved suite; the demo has no @smoke tag by default. Do not combine feature and spec; either can be combined with project, literal match and tag. Discovery must return the requested exact files/projects/tags/titles. Results include categorical hints and attempt/attachment counts without storing raw error messages or attachment paths. QA must confirm suspected causes. To verify independence, run the saved suite directly.
 
 ```powershell
 npm.cmd --prefix "$project" test -- --project=api
@@ -127,4 +133,4 @@ If a save fails and CT04 lists unresolved paths, inspect those paths and the loc
 
 The CLI stores per-project settings, checkpoints, backups and local history under `~/.qa-assistant/projects/`. Set `QA_HOME` to use another private folder outside the test project. Backups and pending changes contain source files. A working copy uses the project's installed dependencies and runs trusted code with the current user's access. Review project setup and generated code before permitting a run.
 
-The inspector covers one root Playwright config, common project files and up to 5,000 files or 64 MiB. It excludes dependency folders, common secret files and test outputs. A changed tracked file, `QA_BASE_URL` or `QA_CHANNEL` requires a new execution approval. Changes inside dependencies, other application environment variables or external services are outside this check. Use a trusted test environment. The first version records outcomes and attempts locally. Detailed attribution of failures and automated repair are deferred.
+The inspector covers one root Playwright config, common project files and up to 5,000 files or 64 MiB. It excludes dependency folders, common secret files and test outputs. A changed tracked file, `QA_BASE_URL` or `QA_CHANNEL` requires a new execution approval. Changes inside dependencies, other application environment variables or external services are outside this check. Use a trusted test environment. The first version records outcomes and attempts locally. Confirmed attribution of failures and automated repair are deferred. Execution provides triage hints only.
