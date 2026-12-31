@@ -47,15 +47,35 @@ async function dispatch(ctx, action) {
   return tasks[action](ctx);
 }
 
+// Record the terminal stop without persisting arbitrary exception text, prompts,
+// stack traces or requirement briefs. Existing successful milestones keep their
+// own detailed evidence. A lock failure before dispatch cannot write history.
+async function reportStops(ctx, action) {
+  try {
+    return await dispatch(ctx, action);
+  } catch (cause) {
+    const step = typeof cause?.step === 'string' && /^(ST|CT|BS|AD|MG|AU|EX|RP)\d{2}$/.test(cause.step) ? cause.step : 'CT05';
+    const code = [1, 2, 3].includes(cause?.code) ? cause.code : 2;
+    const status = code === 3 ? (step === 'AU04' ? 'Waiting for clarification' : 'Waiting for permission or confirmation')
+      : cause?.declined === true ? 'Declined'
+      : step === 'EX04' ? 'Incomplete'
+      : code === 1 || !cause?.step || ctx.rollback ? 'Failed'
+      : 'Blocked';
+    record(ctx, status, { ...ctx.outcomeContext, step, exitCode: code, ...(ctx.rollback ? { rollback: ctx.rollback } : {}) });
+    throw cause;
+  }
+}
+
 export async function run(action, flags, ui, { runner = playwright, model = modelCandidate } = {}) {
   check(actions.includes(action), 'ST03', 'Unknown task. See --help.');
   check(flags.root || action !== 'bootstrap', 'BS01', 'Provide --root for a new project.');
   const ctx = context(directory(flags.root || '.'), flags, ui);
+  ctx.action = action;
   ctx.gates = { ...saveGates, ...validationGates };
   ctx.runner = runner;
   ctx.model = model;
   ctx.onModelUsage = usage => record(ctx, 'Model usage', { step: 'AU01', profile: ctx.config.active, usage });
   say('ST01', ctx.root);
   if (flags['dry-run'] || action === 'inspect' || action === 'status' || action === 'recover') return dispatch(ctx, action);
-  return withLock(ctx, () => dispatch(ctx, action), action);
+  return withLock(ctx, () => reportStops(ctx, action), action);
 }

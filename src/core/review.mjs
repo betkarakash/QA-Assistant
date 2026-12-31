@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { check, digest, pretty, plain, say } from './common.mjs';
+import { check, digest, error, pretty, plain, say } from './common.mjs';
 import { confirm, permit } from './permissions.mjs';
 import { directory, fingerprint, getText, readJSON, stat } from '../services/project.mjs';
 import { bootstrapPreflight } from '../services/preflight.mjs';
@@ -71,6 +71,7 @@ export async function review(ctx, plan, resuming = false) {
   verify(ctx, plan);
   const gate = ctx.gates[plan.gate];
   check(gate && gate.kind === plan.kind, 'CT03', 'Unsupported review. Prepare a new plan.');
+  ctx.outcomeContext = { kind: gate.kind, gate: plan.gate, revision: plan.revision };
   const token = tokenFor(plan);
   const receipt = receiptPath(ctx, token);
   const needs = [...gate.needs];
@@ -78,14 +79,14 @@ export async function review(ctx, plan, resuming = false) {
   preview(plan);
   if (ctx.flags['dry-run']) return say('RP01', 'Dry run. No files changed.');
   if (!resuming && !await confirm(ctx, 'Approve ' + plan.gate + ' for ' + token + '?')) {
-    check(!ctx.ui, 'CT05', 'Declined. Project files unchanged.');
+    if (ctx.ui) throw Object.assign(error('CT05', 'Declined. Project files unchanged.'), { declined: true });
     writeJSON(receipt, plan);
     const grants = ctx.policies.read === 'ask' ? ['read', ...needs] : needs;
     say('CT02', 'Review saved. Recheck the displayed scope before approving.');
     const quote = value => "'" + value.replaceAll("'", "''") + "'";
     console.log('node ' + quote(process.argv[1]) + ' resume --root ' + quote(ctx.root) +
       ' --approve ' + token + ' --allow ' + grants.join(','));
-    record(ctx, 'Waiting for review', { step: plan.gate, token });
+    record(ctx, 'Waiting for review', { ...ctx.outcomeContext, step: plan.gate, token, exitCode: 3 });
     process.exitCode = 3;
     return;
   }
