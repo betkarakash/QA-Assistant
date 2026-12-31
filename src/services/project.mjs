@@ -73,6 +73,59 @@ export function files(root) {
   return found.sort();
 }
 
+// Keep private dotenv inputs out of inventory, staging and ordinary revision
+// evidence. Return only internal hashes for the keyed target fingerprint.
+export function environmentInputs(root) {
+  const found = [];
+  let bytes = 0, entries = 0;
+  const dotenv = /^\.env(?:[._-]|$)/i;
+  function visit(sub, depth) {
+    check(depth < 25, 'ST02', 'Directory nesting exceeds the target inspection limit.');
+    const folder = path.join(root, sub);
+    const folderInfo = inspect(folder);
+    check(folderInfo?.isDirectory(), 'ST02', 'Target input directory changed or is linked.');
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      check(++entries <= 10000, 'ST02', 'Too many entries for target inspection. Select a smaller project.');
+      const rel = sub ? sub + '/' + entry.name : entry.name;
+      if (dotenv.test(entry.name)) {
+        const file = path.join(root, rel);
+        const before = inspect(file);
+        check(before?.isFile(), 'ST02', 'A dotenv input is linked or not a regular file. Review the target configuration.');
+        check(before.size <= 1024n * 1024n && found.length < 100,
+          'ST02', 'Too many or oversized dotenv inputs. Review the target configuration.');
+        const fd = fs.openSync(file, 'r');
+        let data;
+        try {
+          const opened = fs.fstatSync(fd, { bigint: true });
+          check(opened.isFile() && identity(opened) === identity(before) && opened.size === before.size,
+            'ST02', 'Dotenv input changed while being opened.');
+          // Read at most the previously checked size plus one byte.
+          data = Buffer.alloc(Number(before.size) + 1);
+          const count = fs.readSync(fd, data, 0, data.length, 0);
+          data = data.subarray(0, count);
+        } finally { fs.closeSync(fd); }
+        const after = inspect(file);
+        bytes += data.length;
+        check(after && identity(before) === identity(after) && before.size === after.size &&
+          before.mtimeNs === after.mtimeNs && before.ctimeNs === after.ctimeNs &&
+          BigInt(data.length) === before.size && bytes <= 16 * 1024 * 1024,
+          'ST02', 'Dotenv inputs changed or exceeded the target inspection limit. Retry after review.');
+        found.push([rel, digest(data)]);
+        continue;
+      }
+      if (ignored.has(entry.name.toLowerCase()) || sensitive.test(rel)) continue;
+      // Never follow a linked directory to find dotenv files.
+      if (entry.isDirectory()) visit(rel, depth + 1);
+    }
+    check(identity(inspect(folder)) === identity(folderInfo), 'ST02', 'Target input directory changed during inspection.');
+  }
+  if (stat(root)) {
+    check(directory(root) === root, 'ST02', 'Project location changed.');
+    visit('', 0);
+  }
+  return found.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+}
+
 export function fingerprint(root) {
   const hashes = files(root).map(file => [file, digest(fs.readFileSync(safePath(root, file)))]);
   return digest(JSON.stringify(hashes));

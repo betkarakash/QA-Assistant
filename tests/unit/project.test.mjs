@@ -7,6 +7,7 @@ import { directory, files, fingerprint, safePath } from '../../src/services/proj
 import { apply } from '../../src/services/changes.mjs';
 import { permissions, permit } from '../../src/core/permissions.mjs';
 import { makePlan, review } from '../../src/core/review.mjs';
+import { bindTarget } from '../../src/services/target.mjs';
 import { address } from '../../src/services/preferences.mjs';
 
 test('refuses traversal, private files, reserved Windows paths and drives', t => {
@@ -190,7 +191,8 @@ test('deny outranks explicit grants and defaults are independent', async () => {
 
 test('old migration reviews cannot resume without per-file checks', async t => {
   const { root, home } = workspace(t);
-  const ctx = { root, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  const ctx = { root, dir: home, flags: { 'dry-run': true }, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  bindTarget(ctx);
   for (const gate of ['MG03', 'MG06']) {
     const plan = makePlan(ctx, 'migrate', gate, 'Convert?', [], { options: {} });
     await assert.rejects(review(ctx, plan, true), { step: 'CT03', message: /Start the migration again/ });
@@ -199,7 +201,8 @@ test('old migration reviews cannot resume without per-file checks', async t => {
 
 test('pending reviews with legacy test keys need a fresh selection before saving', async t => {
   const { root, home } = workspace(t);
-  const ctx = { root, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  const ctx = { root, dir: home, flags: { 'dry-run': true }, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  bindTarget(ctx);
   const old = { selected: ['api | login.spec.source | LOGIN-01'] };
   for (const [kind, gate, result] of [['adopt', 'AD03', 'baseline'], ['automate', 'AU09', 'verification'],
     ['migrate', 'MG03', 'baseline'], ['migrate', 'MG06', 'verification']]) {

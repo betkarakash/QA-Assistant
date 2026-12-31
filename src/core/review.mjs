@@ -6,6 +6,9 @@ import { confirm, permit } from './permissions.mjs';
 import { directory, fingerprint, getText, readJSON, stat } from '../services/project.mjs';
 import { bootstrapPreflight } from '../services/preflight.mjs';
 import { interruptedPath, record, withReviewEffect, writeJSON } from '../services/state.mjs';
+import { caseTargets } from '../workflows/automate/draft.mjs';
+import { checkCaseTargets } from '../services/check-run.mjs';
+import { checkTarget } from '../services/target.mjs';
 import { exactSelection } from '../services/verdict.mjs';
 
 export function makePlan(ctx, kind, gate, question, changes, extra = {}) {
@@ -18,7 +21,6 @@ export function makePlan(ctx, kind, gate, question, changes, extra = {}) {
 function verify(ctx, plan) {
   check(plan.root === ctx.root && directory(ctx.root) === ctx.root,
     'CT03', 'Project location changed. Prepare a fresh review.');
-  check(plan.target === ctx.target, 'CT03', 'Target environment changed. Prepare a fresh review.');
   check(plan.policy === digest(pretty(readJSON(ctx.settings, null))),
     'CT03', 'Settings changed. Prepare a fresh review.');
   if (plan.kind === 'bootstrap') {
@@ -26,6 +28,8 @@ function verify(ctx, plan) {
     check(plan.destination === destination, 'CT03',
       'Bootstrap destination changed or this review predates the folder check. Run bootstrap again.');
   }
+  checkTarget(ctx);
+  check(plan.target === ctx.target, 'CT03', 'Target environment changed. Prepare a fresh review.');
   if (plan.kind === 'migrate') {
     check(plan.options?.requiredSpecs?.length, 'CT03',
       'This review predates per-file migration checks. Start the migration again.');
@@ -36,6 +40,13 @@ function verify(ctx, plan) {
   }
   if (plan.kind === 'automate') {
     check(plan.traceability?.version === 1, 'CT03', 'This authoring review lacks criteria traceability. Start Automate again.');
+    const targets = caseTargets(plan.feature, plan.language, plan.cases, plan.options?.project);
+    check(targets.length && JSON.stringify(plan.options?.caseTargets) === JSON.stringify(targets),
+      'CT03', 'This authoring review lacks exact generated-case targets. Start Automate again.');
+    if (plan.verification) {
+      const rows = plan.verification.selected.map(id => ({ project: id[0], file: id[1], title: id.at(-1) }));
+      checkCaseTargets(rows, targets, 'CT03');
+    }
   }
   check(plan.revision === fingerprint(ctx.root), 'CT03', 'The project changed. Prepare a fresh review.');
   for (const item of plan.changes) {

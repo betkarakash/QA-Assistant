@@ -46,7 +46,6 @@ export function context(root, flags, ui) {
     'ST02', 'Invalid local project configuration.');
   return {
     root, dir, settings, config, flags, ui, policies: permissions(config.permissions),
-    target: digest(pretty([process.env.QA_BASE_URL, process.env.QA_CHANNEL])),
     initialSettings: pretty(original),
     id: randomUUID(), decisions: [], protectedKeys: Object.values(config.profiles).map(p => p.keyEnv).filter(Boolean)
   };

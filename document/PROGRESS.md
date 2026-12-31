@@ -34,6 +34,20 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P11 | Local summaries and history (RP01–RP03) | Local outcome events distinguish waiting, declined, blocked, failed, incomplete and interrupted. History-write failure is reported separately. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Latest Linux regression, six browser-independent live scenarios and clean offline package verified. Windows/browser verification and actual provider remain open. |
 
+## QA defect correction · 31 December 2026
+
+**Audited base** · `Dev` at `6e69b7ba6de66b88be3f134fa71f81c14977526d`. A read-only audit reproduced three defects despite the green regression suite; work is isolated on `fix/qa-approval-integrity`.
+
+| Defect | Correction and retest |
+| --- | --- |
+| QA-001 — false-positive authoring approval | Exact generated spec, case ID and applicable project must match before execution. A real Playwright repro previously authorized an ignored generated spec using an unrelated passing case. It now blocks discovery, refuses the generated failing test when discovered, and saves only after the real generated test passes. Duplicate or reused identities are rejected. |
+| QA-002 — dotenv change did not invalidate approval | Bind the review/approval to a per-project keyed digest of the known target variables and bounded private dotenv inputs. A changed input blocks resume and execution; target changes during discovery stop launch, and changes during execution cannot pass. Private contents and individual hashes are not stored. Linked inputs are blocked; staging never copies or certifies private dotenv inputs. |
+| QA-003 — stale approval shown as current | Status reports current, stale revision, stale target, needs-review, read-required, unavailable or not-approved. Only a current approval exposes an approved revision; read permission is respected. |
+
+Follow-up QA also corrected the unchanged-content validation shortcut (scope, target, revision and exact current case evidence are now required) and reproduced/fixed the creation of new private target inputs inside staging. Older receipts and approvals need renewal, and older generated features must revalidate. See [the usage guide](USAGE.md#reviews-permissions-and-profiles) for the upgrade path.
+
+**Final verification** · 85 automated tests (zero failed or skipped), five live API scenarios (including both defect repros), three browser-independent migration/TypeScript scenarios, 21 built-in diagnostics, and a clean offline installation of the 44-file package all passed. The demo dry run previewed 11 files and created neither project nor settings. The browser-dependent migration/undo scenario was not run.. Latest Windows, full Chromium/Firefox/WebKit and actual model-provider checks remain outstanding. This is a development-branch defect verification, not a release sign-off.
+
 ## Integrated development checkpoint · 31 December 2026
 
 All implemented changes through P11 are integrated into `Dev` via PRs #6–#14. The tested P11 source tree was published unchanged. `main` remains at the previously validated development snapshot. No release has been promoted.

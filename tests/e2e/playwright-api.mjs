@@ -52,7 +52,10 @@ test('real local API flow, scope checks, independent execution, adoption and sta
   env.QA_BASE_URL = 'https://example.org';
   assert.match(cli(2, 'execute', '--project', 'api', '--allow', 'run'), /EX01/);
   env.QA_BASE_URL = '';
-  assert.match(cli(0, 'automate', '--demo', '--project', 'api'), /AU03/);
+  assert.match(cli(0, 'automate', '--demo', '--project', 'api'), /AU03.*Current exact-case validation/);
+  // An expanded/different scope needs an explicit draft review even though
+  // the already saved scripts and requirement brief have not changed.
+  assert.match(pending('automate', '--demo', '--project', 'chromium'), /^[a-f0-9]{24}$/);
   assert.match(cli(0, 'execute', '--project', 'api', '--allow', 'run'), /Passed \| 1 of 1/);
   assert.match(cli(2, 'execute', '--project', 'chromium', '--allow', 'run'), /exceeds the approved/);
   assert.match(cli(2, 'execute', '--project', 'api', '--match', 'NO-SUCH-CASE', '--allow', 'run'), /EX02/);
@@ -111,4 +114,85 @@ test('Execute filters exact features, paths and tags and records redacted failur
   const records = history.map(f => JSON.parse(fs.readFileSync(path.join(home, f))));
   assert.ok(records.some(r => r.status === 'Failed' && r.result.rows.some(row => row.failureHints.includes('Assertion mismatch (QA triage)'))));
   assert.doesNotMatch(JSON.stringify(records), /SECRET_VALUE/);
+});
+
+test('QA-001: unrelated matching case cannot approve an undiscovered generated spec', async t => {
+  const w = workspace(t);
+  w.bootstrap();
+  copyPlaywright(w.root);
+  const config = path.join(w.root, 'playwright.config.js');
+  const before = fs.readFileSync(config, 'utf8');
+  fs.appendFileSync(config, "\nmodule.exports.testIgnore = '**/novel.spec.js';\n");
+  fs.writeFileSync(path.join(w.root, 'tests/api/other.spec.js'),
+    "const {test,expect}=require('playwright/test'); test('NEW-API-01 unrelated',()=>expect(1).toBe(1));");
+  const brief = 'The local example must verify a value of two.';
+  const file = 'tests/api/novel.spec.js';
+  const proposed = path.join(w.root, file);
+  const proposal = {
+    summary: 'Verify the example value', criteria: [{ id: 'AC-01', evidence: brief }],
+    cases: [{ id: 'NEW-API-01', layer: 'api', expect: 'Value is two', criteriaIds: ['AC-01'] }], gaps: [],
+    files: { [file]: "const {test,expect}=require('playwright/test'); test('NEW-API-01 generated',()=>expect(1).toBe(2));" }
+  };
+  const { run } = await import('../../src/core/orchestrator.mjs');
+  const savedEnv = { QA_HOME: process.env.QA_HOME, QA_BASE_URL: process.env.QA_BASE_URL, QA_CHANNEL: process.env.QA_CHANNEL };
+  Object.assign(process.env, w.env, { QA_HOME: w.home });
+  t.after(() => { for (const [key, value] of Object.entries(savedEnv)) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  } });
+  const author = () => run('automate', { root: w.root, feature: 'novel', brief, project: 'api', allow: 'run,write' },
+    { question: async () => 'yes' }, { model: async () => proposal });
+  await assert.rejects(author(), { step: 'AU08' });
+  assert.ok(!fs.existsSync(proposed));
+  fs.writeFileSync(config, before);
+  await assert.rejects(author(), { step: 'CT04', code: 1 });
+  assert.ok(!fs.existsSync(proposed));
+  proposal.files[file] = proposal.files[file].replace('expect(1)', 'expect(2)');
+  await author();
+  assert.ok(fs.existsSync(proposed));
+  assert.match(w.cli(0, 'execute', '--project', 'api', '--spec', file, '--allow', 'run'), /Passed \| 1 of 1/);
+  // A legacy feature that otherwise matches the current source must reverify,
+  // not use the unchanged-content shortcut. Preserve approved source bytes.
+  const projectDir = path.join(w.home, 'projects', fs.readdirSync(path.join(w.home, 'projects'))[0]);
+  const manifest = path.join(projectDir, 'manifest.json');
+  const legacy = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  delete legacy.features.novel.validation;
+  fs.writeFileSync(manifest, JSON.stringify(legacy));
+  fs.appendFileSync(config, "\nmodule.exports.testIgnore = '**/novel.spec.js';\n");
+  await assert.rejects(author(), { step: 'AU08' });
+  assert.equal(fs.readFileSync(proposed, 'utf8'), proposal.files[file]);
+});
+
+test('QA-002/003: environment and source changes invalidate saved approval and status', t => {
+  const w = workspace(t);
+  w.bootstrap();
+  copyPlaywright(w.root);
+  const spec = path.join(w.root, 'tests/api/target-check.spec.js');
+  const envFile = path.join(w.root, '.env');
+  fs.writeFileSync(envFile, 'TARGET=original-fixture\n');
+  fs.writeFileSync(spec, `
+    const fs = require('node:fs');
+    const { test, expect } = require('playwright/test');
+    test('local target value is recognized', () => {
+      expect(['TARGET=original-fixture','TARGET=changed-fixture']).toContain(fs.readFileSync('.env','utf8').trim());
+    });
+  `);
+  const approve = () => w.cli(0, 'resume', '--approve', w.pending('adopt', '--project', 'api', '--allow', 'run'), '--allow', 'write');
+  approve();
+  const oldReview = w.pending('adopt', '--project', 'api', '--allow', 'run');
+  fs.writeFileSync(envFile, 'TARGET=changed-fixture\n');
+  assert.match(w.cli(2, 'resume', '--approve', oldReview, '--allow', 'write'), /Target environment changed/);
+  assert.match(w.cli(0, 'status'), new RegExp(oldReview));
+  const blocked = w.cli(2, 'execute', '--project', 'api', '--allow', 'run');
+  assert.doesNotMatch(blocked, /\[EX03\]/);
+  assert.match(w.cli(0, 'status'), /"approvalStatus": "stale-target"/);
+  assert.match(w.cli(0, 'status'), /"approvedRevision": null/);
+  approve();
+  assert.match(w.cli(0, 'status'), /"approvalStatus": "current"/);
+  assert.match(w.cli(0, 'execute', '--project', 'api', '--allow', 'run'), /Passed \| 1 of 1/);
+  fs.appendFileSync(spec, '\n// source edit\n');
+  const status = w.cli(0, 'status');
+  assert.match(status, /"approvalStatus": "stale-revision"/);
+  assert.match(status, /"approvedRevision": null/);
+  assert.doesNotMatch(status, /original-fixture|changed-fixture/);
+  assert.doesNotMatch(w.cli(2, 'execute', '--project', 'api', '--allow', 'run'), /\[EX03\]/);
 });

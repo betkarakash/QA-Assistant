@@ -5,7 +5,9 @@ import { getText, fingerprint } from '../../services/project.mjs';
 import { record } from '../../services/state.mjs';
 import { demoEvidence, loginCandidate } from '../../templates/login.mjs';
 import { traceability } from './traceability.mjs';
-import { draftFiles } from './draft.mjs';
+import { caseTargets, draftFiles } from './draft.mjs';
+import { exactSelection } from '../../services/verdict.mjs';
+import { checkCaseTargets } from '../../services/check-run.mjs';
 import { executionPreflight, selectionPreflight } from '../../services/preflight.mjs';
 
 export async function automate(ctx) {
@@ -24,14 +26,31 @@ export async function automate(ctx) {
   check(flags.replan === undefined || flags.replan.trim(), 'AU03', 'Give a reason for replanning.');
 
   const evidence = flags.demo ? demoEvidence : flags.brief;
-  const source = digest(JSON.stringify({ feature, language, evidence, contract: 1 }));
+  const source = digest(JSON.stringify({ feature, language, evidence, contract: 2 }));
   const previous = config.features[feature];
   const intact = previous?.specs.every(item => {
     const current = getText(root, item.name);
     return current !== null && digest(current) === item.hash;
   });
-  if (intact && previous.traceability && source === previous.source && !flags.replan) {
-    say('AU03', 'No change. Use --replan with a reason to prepare a new draft.');
+  // A source match alone does not prove the requested cases are still covered.
+  // Older feature receipts and a different project/target/revision require
+  // staged verification again, even if the proposed bytes are identical.
+  const validation = previous?.validation;
+  let currentCoverage = false;
+  if (intact && previous.traceability && source === previous.source && !flags.replan &&
+      validation?.version === 2 && validation.project === selection.project &&
+      validation.target === ctx.target && validation.revision === config.approved &&
+      validation.revision === fingerprint(root) && config.target === ctx.target && exactSelection(config.selection)) {
+    const targets = caseTargets(feature, language, previous.cases, selection.project);
+    try {
+      check(targets.length && JSON.stringify(validation.caseTargets) === JSON.stringify(targets),
+        'AU08', 'Prior coverage needs revalidation.');
+      checkCaseTargets(config.selection.map(id => ({ project: id[0], file: id[1], title: id.at(-1) })), targets);
+      currentCoverage = true;
+    } catch {}
+  }
+  if (currentCoverage) {
+    say('AU03', 'No change. Current exact-case validation covers this selection. Use --replan with a reason to prepare a new draft.');
     return record(ctx, 'No change', { step: 'AU03', feature });
   }
   if (!flags.demo && flags['dry-run']) {
@@ -54,17 +73,13 @@ export async function automate(ctx) {
     if (before === after) continue;
     changes.push({ name, before, after });
   }
-  if (!changes.length && previous?.traceability && JSON.stringify(previous.traceability) === JSON.stringify(trace)) {
-    return record(ctx, 'No change', { step: 'AU03', feature });
-  }
   check(!previous || (previous.specs.every(old => specs.some(spec => spec.name === old.name)) &&
     previous.cases.every(old => proposal.cases.some(c => c.id === old.id && c.layer === old.layer))),
     'AU06', 'Removing existing cases needs a separate review.');
-  const included = proposal.cases.filter(c => !selection.project ||
-    selection.project.split(',').some(p => c.layer === 'api' ? p === 'api' : p !== 'api'));
-  const options = { ...selection, caseIds: included.map(c => c.id),
+  const targets = caseTargets(feature, language, proposal.cases, selection.project);
+  const options = { ...selection, caseTargets: targets,
     ...(language === 'ts' ? { typecheckSpecs: specs.map(s => s.name) } : {}) };
-  check(options.caseIds.length, 'AU08', 'Select a project containing a proposed case or leave --project empty.');
+  check(targets.length, 'AU08', 'Select a project containing a proposed case or leave --project empty.');
   const note = 'Supplied evidence:\n' + evidence + '\n' + proposal.summary + '\n' +
     pretty({ traceability: trace, cases: proposal.cases }) + '\nValidation projects ' + (options.project || 'all');
   return review(ctx, makePlan(ctx, 'automate', 'AU07', 'Review this draft before executing candidate code.', changes, {
