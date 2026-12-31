@@ -28,11 +28,19 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Static import/caller and fixture-scope hints, selected baseline and approval. One root config; controlled editing of existing shared code remains pending. |
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | JS-compatible spec migration, exact discovery, project-aware type checking and static external-caller check. Complex type inference and rewriting shared modules remain pending. |
 | P07 | Model connector and draft contract | Permission-gated synthetic model check and numeric provider usage history. Local mock/replacement model tested; actual provider and usage-limit decision pending. |
-| P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Sample flow tested. Brief input is provisional. |
+| P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Exact requirement quotations, criteria-to-case links, explicit gaps and optional TypeScript authoring with staged type checks. Brief input format, general framework authoring and shared-component edits remain provisional/pending. |
 | P09 | Execute an approved revision and collect evidence (EX01–EX07) | Approval, discovery and execution check exact file paths, projects and test titles. Failure classification remains manual. |
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Criteria traceability and TypeScript authoring · 31 December 2026
+
+**AU01–AU10** · Require exact quotations from the supplied brief, unique criterion IDs, case-to-criterion links and explicit reasons for any uncovered extracted criteria. Both QA gates display the supplied evidence, links, gaps and validation results. The approved feature manifest stores the traceability map with its evidence digest and language. This proves literal attribution and planned coverage links, not that a model understood or extracted every requirement; QA must review completeness and assertions. An old pending authoring review without traceability needs a new plan; previously approved execution is unaffected. Identical user-owned specs are not claimed as assistant-owned.
+
+Use `--language ts` for TypeScript drafts; the JavaScript default is unchanged. Verify all proposed TS files in staging using local TypeScript and the project config when present, then run the explicitly selected Playwright projects. This build still uses its scoped spec naming and does not rewrite user-owned shared modules. The scenario input decision remains open.
+
+**Verification** · Linux: 68 automated tests, both live JS API scenarios and one live TS authoring/API scenario passed. The TS scenario type-checked both draft layers, reviewed the exact criteria at both gates, ran the approved API test and passed standalone execution. UI browsers and Windows remain pending.
 
 ## Model readiness · 31 December 2026
 

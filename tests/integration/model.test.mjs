@@ -49,7 +49,8 @@ test('guided mode checks the same gates with a replacement model and a read-only
     else process.env.QA_HOME = prior;
   });
   let called = 0;
-  const fake = { model: async () => { called++; return loginCandidate(); } };
+  const fake = { model: async ctx => { called++; const draft = loginCandidate();
+    draft.criteria[0].evidence = ctx.flags.brief; return draft; } };
   const yes = { question: async () => 'yes' };
   const no = { question: async () => 'no' };
   await assert.rejects(run('bootstrap', { root, demo: true }, no), /Declined/);

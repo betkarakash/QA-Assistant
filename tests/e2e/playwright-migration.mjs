@@ -140,3 +140,25 @@ test('migration respects project tsconfig and keeps its temporary type-check con
   assert.ok(!fs.readdirSync(root).some(f => f.startsWith('.qa-migrate-')));
   standalone(root, env, 1);
 });
+
+test('author TypeScript API and UI drafts with criteria traceability and execute the approved API selection', t => {
+  const { root, cli, env } = sample(t);
+  const draft = cli(3, 'automate', '--demo', '--language', 'ts', '--project', 'api');
+  assert.match(draft, /Supplied evidence/);
+  assert.match(draft, /"criteriaIds"/);
+  assert.match(draft, /CREATE tests\/api\/login.spec.ts/);
+  const id = draft.match(/--approve ([a-f0-9]{24}) /)[1];
+  const validation = cli(3, 'resume', '--approve', id, '--allow', 'run');
+  assert.match(validation, /Supplied evidence/);
+  assert.match(validation, /"criteriaIds"/);
+  const final = validation.match(/--approve ([a-f0-9]{24}) /)[1];
+  assert.match(cli(0, 'resume', '--approve', final, '--allow', 'write'), /Scripts approved/);
+  assert.ok(fs.existsSync(path.join(root, 'tests/api/login.spec.ts')));
+  assert.ok(!fs.existsSync(path.join(root, 'tests/api/login.spec.js')));
+  assert.match(cli(0, 'execute', '--project', 'api', '--allow', 'run'), /Passed \| 1 of 1/);
+  const direct = spawnSync(process.execPath, ['node_modules/playwright/cli.js', 'test', '--project=api'], {
+    cwd: root, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 90000
+  });
+  assert.equal(direct.status, 0, direct.stdout + direct.stderr);
+  assert.match(direct.stdout, /1 passed/);
+});

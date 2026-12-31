@@ -13,7 +13,10 @@ import { child } from '../adapters/playwright.mjs';
 import { executionPreflight, typeScriptTools } from './preflight.mjs';
 
 function verifyTypeScript(ctx, root, plan) {
-  const converted = plan.options.requiredSpecs.map(file => './' + file);
+  const step = plan.kind === 'migrate' ? 'MG05' : 'AU08';
+  const selected = plan.kind === 'migrate' ? plan.options.requiredSpecs : plan.options.typecheckSpecs;
+  check(selected?.length, step, 'No TypeScript files selected for type checking.');
+  const converted = selected.map(file => './' + file);
   const existing = path.join(root, 'tsconfig.json');
   const entry = typeScriptTools(root);
   // No project config: retain the original standalone type-check contract.
@@ -21,7 +24,7 @@ function verifyTypeScript(ctx, root, plan) {
     const args = ['--noEmit', '--target', 'ES2022', '--module', 'Node16', '--moduleDetection', 'force',
       '--types', 'node', '--allowJs', '--skipLibCheck', ...converted];
     check(child(ctx, root, entry, args).status === 0,
-      'MG05', 'Type checking failed. Check imports and types. No changes applied.');
+      step, 'Type checking failed. Check imports and types. No changes applied.');
     return;
   }
   // Extending the staged project's own config preserves module resolution,
@@ -35,9 +38,9 @@ function verifyTypeScript(ctx, root, plan) {
     files: converted, include: [], exclude: []
   }), { flag: 'wx' });
   try {
-    say('MG05', 'Type checking selected specs with the project tsconfig.json in staging.');
+    say(step, 'Type checking selected specs with the project tsconfig.json in staging.');
     check(child(ctx, root, entry, ['--project', overlay]).status === 0,
-      'MG05', 'Type checking failed using project tsconfig.json. Check compiler settings, imports and types. No changes applied.');
+      step, 'Type checking failed using project tsconfig.json. Check compiler settings, imports and types. No changes applied.');
   } finally {
     fs.unlinkSync(overlay);
   }
@@ -61,7 +64,7 @@ function stage(ctx, plan) {
     fs.symlinkSync(deps, linked, process.platform === 'win32' ? 'junction' : 'dir');
     for (const item of plan.changes) put(scratch, item);
     const before = fingerprint(scratch);
-    if (plan.kind === 'migrate') verifyTypeScript(ctx, scratch, plan);
+    if (plan.kind === 'migrate' || plan.language === 'ts') verifyTypeScript(ctx, scratch, plan);
     const result = checkRun(ctx, scratch, plan.options);
     check(fingerprint(scratch) === before, 'CT04', 'The staged project changed while running tests.');
     return result;
@@ -76,7 +79,7 @@ function validationGate(kind, step, finalGate) {
     kind,
     needs: ['run'],
     preflight(ctx, plan) {
-      executionPreflight(ctx, ctx.root, plan.options, { typecheck: kind === 'migrate' });
+      executionPreflight(ctx, ctx.root, plan.options, { typecheck: kind === 'migrate' || plan.language === 'ts' });
     },
     async perform(ctx, plan) {
       say(step, 'Verifying in a temporary working copy.');
@@ -87,7 +90,7 @@ function validationGate(kind, step, finalGate) {
       const checks = kind === 'migrate'
         ? 'Type checking passed for ' + plan.options.requiredSpecs.join(', ') + '.\nFull suite matched the JavaScript baseline'
         : 'Passed checks';
-      const note = checks + '\n' + describeSelection(result.selected) +
+      const note = (plan.note ? plan.note + '\n\n' : '') + checks + '\n' + describeSelection(result.selected) +
         '\nOnly these tests were verified. Approval saves the displayed patch.';
       return review(ctx, { ...plan, gate: finalGate, question: 'Accept these verified changes?', note, verification: result });
     }

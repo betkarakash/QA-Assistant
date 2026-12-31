@@ -18,8 +18,9 @@ qa <task> --root <folder> [options]
 bootstrap [--demo]                      Preview a new project, optionally with a loopback sample
 inspect                                 Inspect a suite without executing it
 adopt [--project <names>]               Record a passing baseline for review
-automate --demo                         Draft sample login tests
-automate --feature <id> --brief <text>  Draft from supplied evidence using the active model
+automate --demo [--language js|ts]       Draft sample login tests
+automate --feature <id> --brief <text> [--language js|ts]
+                                        Draft from supplied evidence using the active model
 execute [--project api,chromium] [--match <literal title text>]
 migrate --feature <id>                  Stage matching JS specs for TypeScript checks
 undo                                    Review the most recent file change
@@ -64,7 +65,7 @@ export async function main(argv) {
   check(Number(process.versions.node.split('.')[0]) >= 22, 'ST02', 'Use Node.js 22 or newer.');
   const options = {};
   for (const name of ['demo', 'help', 'version', 'interactive', 'dry-run', 'confirm']) options[name] = { type: 'boolean' };
-  for (const name of ['root', 'allow', 'project', 'match', 'approve', 'name', 'url', 'model', 'key-env', 'set', 'feature', 'brief', 'replan']) {
+  for (const name of ['root', 'allow', 'project', 'match', 'approve', 'name', 'url', 'model', 'key-env', 'set', 'feature', 'brief', 'replan', 'language']) {
     options[name] = { type: 'string' };
   }
   const { values: flags, positionals } = parseArgs({ args: argv, options, allowPositionals: true });

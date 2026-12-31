@@ -35,11 +35,14 @@ export function normalizeUsage(input) {
 export async function modelCandidate(ctx, feature) {
   const { endpoint, model, key } = modelPreflight(ctx);
   const text = ctx.flags.brief;
+  const language = ctx.flags.language || 'js';
+  check(['js', 'ts'].includes(language), 'AU01', 'Use --language js or ts.');
   const prompt = [
-    'Draft JavaScript Playwright tests using only the supplied evidence. Never invent selectors, paths, credentials, status codes or expectations.',
-    'Reply in JSON with summary, cases:[{id,layer:"api" or "ui",expect}], files:{relative_path:complete_js_source}.',
+    'Draft ' + (language === 'ts' ? 'TypeScript' : 'JavaScript') + ' Playwright tests using only the supplied evidence. Never invent selectors, paths, credentials, status codes or expectations.',
+    'Reply in JSON with summary, criteria:[{id,evidence}], cases:[{id,layer:"api" or "ui",expect,criteriaIds:[criterion_id]}], gaps:[{criterionId,reason}], files:{relative_path:complete_source}.',
+    'Each criterion evidence must quote the requirements exactly; link every case to one or more criterion IDs and mark unplanned criteria as gaps.',
     'If information is missing, reply with {"question":"what is needed"}. Include each case ID in a test title.',
-    'Allowed files are tests/ui/' + feature + '.spec.js and tests/api/' + feature + '.spec.js.',
+    'Allowed files are tests/ui/' + feature + '.spec.' + language + ' and tests/api/' + feature + '.spec.' + language + '.',
     'Use the requested fixtures and page objects. Use relative URLs. No shell commands, secrets, skips or external setup.',
     'Feature: ' + feature, 'Requirements: ' + text
   ].join('\n');

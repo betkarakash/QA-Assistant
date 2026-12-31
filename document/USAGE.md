@@ -28,7 +28,14 @@ The first command asks for approval and permission to write. Run the second comm
 node .\bin\qa-init.mjs automate --root "$project" --demo --project api --interactive
 ```
 
-Review the UI and API changes at AU07. The focused check runs the API case against the demo server in a working copy. It expects the server to reject an incorrect access code with HTTP 401. At AU09 the approval covers the displayed files. Only the validated cases can run through Execute.
+Review the UI and API changes, exact quoted criteria, planned case links and explicit coverage gaps at AU07. Confirm that all supplied requirements have been considered; structural traceability alone does not prove semantic coverage. The focused check runs the API case against the demo server in a working copy. It expects the server to reject an incorrect access code with HTTP 401. At AU09 the approval covers the displayed files. Only the validated cases can run through Execute.
+
+For TypeScript, use a fresh feature/project and install TypeScript plus Node.js declarations locally:
+```powershell
+npm.cmd --prefix "$project" install -D typescript @types/node
+node .\bin\qa-init.mjs automate --root "$project" --demo --language ts --project api --interactive
+```
+The TypeScript draft is checked in staging before selected tests run. A feature already using JS needs explicit migration before TS authoring. Do not select the TS option for an existing JS feature. Older pending authoring reviews require a fresh traceable plan.
 
 ## 4. Run the approved API test
 
