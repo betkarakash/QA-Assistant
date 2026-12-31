@@ -56,6 +56,7 @@ const lockPath = ctx => path.join(ctx.dir, 'workflow.lock');
 const recoveryPath = ctx => path.join(ctx.dir, 'recovery.lock');
 const effectPath = ctx => path.join(ctx.dir, 'active-review.json');
 export const interruptedPath = (ctx, token) => path.join(ctx.dir, 'interrupted', token + '.json');
+const validRun = id => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id);
 const validToken = token => typeof token === 'string' && /^[a-f0-9]{24}$/.test(token);
 
 function metadata(ctx, action) {
@@ -87,7 +88,9 @@ function acquire(file, data) {
 
 function release(file, id) {
   // Another process or a manual intervention might have replaced the lock.
-  if (identity(inspect(file)) === id) fs.unlinkSync(file);
+  if (identity(inspect(file)) !== id) return false;
+  fs.unlinkSync(file);
+  return true;
 }
 
 export async function withLock(ctx, operation, action = 'workflow') {
@@ -111,7 +114,7 @@ export async function withLock(ctx, operation, action = 'workflow') {
     check(pretty(readJSON(ctx.settings, null)) === ctx.initialSettings, 'CT03', 'Settings changed. Retry.');
     return await operation();
   } finally {
-    release(lock, id);
+    if (!release(lock, id)) say('CT03', 'Workflow lock changed during the operation; preserved the replacement. Inspect status.');
   }
 }
 
@@ -136,6 +139,7 @@ export async function withReviewEffect(ctx, plan, token, operation) {
 
 function publicSnapshot(item) {
   return { state: item.state, pid: item.data?.pid ?? null, action: item.data?.action ?? null,
+    runId: validRun(item.data?.runId) ? item.data.runId : null,
     gate: item.data?.gate ?? null, token: validToken(item.data?.token) ? item.data.token : null };
 }
 export function recoveryStatus(ctx) {
@@ -184,10 +188,12 @@ export async function recover(ctx) {
     if (!stat(history)) writeJSON(history, { id: item.runId, at: new Date().toISOString(),
       status: 'Interrupted', step: item.gate || 'CT03', action: item.action,
       token: validToken(item.token) ? item.token : null, recovery: 'No project files changed' });
-    if (current.lock.id) release(lockPath(ctx), current.lock.id);
-    if (current.effect.id) release(effectPath(ctx), current.effect.id);
+    if (current.lock.id) check(release(lockPath(ctx), current.lock.id), 'CT03', 'Workflow lock replaced during recovery. Kept the replacement.');
+    if (current.effect.id) check(release(effectPath(ctx), current.effect.id), 'CT03', 'Review marker replaced during recovery. Kept the replacement.');
     say('RP03', 'Interrupted workflow recorded. Review project files before restarting.');
-  } finally { release(guard, guardId); }
+  } finally {
+    if (!release(guard, guardId)) say('CT03', 'Recovery lock changed; kept the replacement. Inspect status.');
+  }
 }
 
 export function record(ctx, status, detail = {}) {

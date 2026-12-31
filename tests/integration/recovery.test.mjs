@@ -94,3 +94,55 @@ test('recovery reports an interrupted change without replacing independently edi
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.match(cli(0, 'inspect'), /AD01/);
 });
+
+test('hard exit inside an approved save leaves backup and files intact without claiming commit or rollback', t => {
+  const { cli, root, home, pending, env } = workspace(t);
+  const token = pending('bootstrap');
+  const state = projectState(home);
+  const receipt = path.join(state, 'reviews', token + '.json');
+  const changesURL = new URL('../../src/services/changes.mjs', import.meta.url).href;
+  const interrupted = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import fs from 'node:fs';
+    import { context, withLock, withReviewEffect } from ${JSON.stringify(stateURL)};
+    import { apply } from ${JSON.stringify(changesURL)};
+    const ctx = context(${JSON.stringify(root)}, {}, null);
+    const receipt = ${JSON.stringify(receipt)};
+    const plan = JSON.parse(fs.readFileSync(receipt));
+    await withLock(ctx, () => withReviewEffect(ctx, plan, ${JSON.stringify(token)}, () => {
+      fs.unlinkSync(receipt);
+      // The save has actually written its approved files and backup, but the
+      // process dies immediately before writing the project manifest.
+      apply(ctx, plan, () => process.exit(87));
+    }), 'resume');
+  `], { env: { ...process.env, ...env, QA_HOME: home }, encoding: 'utf8' });
+  assert.equal(interrupted.status, 87, interrupted.stderr);
+  const effect = JSON.parse(fs.readFileSync(path.join(state, 'active-review.json')));
+  const backup = path.join(state, 'backups', effect.runId + '.json');
+  assert.ok(fs.existsSync(backup));
+  assert.ok(fs.existsSync(path.join(root, 'package.json')));
+  assert.ok(!fs.existsSync(path.join(state, 'manifest.json')));
+  assert.match(cli(0, 'status'), new RegExp(effect.runId));
+  const readme = path.join(root, 'README.md');
+  fs.appendFileSync(readme, '\nManual change after crash\n');
+  const current = fs.readFileSync(readme, 'utf8');
+  assert.match(cli(0, 'recover', '--confirm'), /Interrupted workflow recorded/);
+  assert.equal(fs.readFileSync(readme, 'utf8'), current);
+  assert.ok(fs.existsSync(backup));
+  assert.match(cli(2, 'resume', '--approve', token, '--allow', 'write'), /This review was interrupted/);
+  assert.match(cli(0, 'status'), /"ready": false/);
+});
+
+test('workflow cleanup preserves a replaced lock instead of deleting it', async t => {
+  const { root, home } = workspace(t);
+  const prior = process.env.QA_HOME;
+  process.env.QA_HOME = home;
+  t.after(() => { if (prior === undefined) delete process.env.QA_HOME; else process.env.QA_HOME = prior; });
+  const { context, withLock } = await import(stateURL);
+  const ctx = context(fs.realpathSync(path.dirname(root)) + path.sep + path.basename(root), {}, null);
+  await withLock(ctx, () => {
+    const lock = path.join(ctx.dir, 'workflow.lock');
+    fs.renameSync(lock, lock + '.old');
+    fs.writeFileSync(lock, 'replacement');
+  });
+  assert.equal(fs.readFileSync(path.join(ctx.dir, 'workflow.lock'), 'utf8'), 'replacement');
+});
