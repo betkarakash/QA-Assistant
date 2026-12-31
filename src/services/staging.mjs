@@ -79,6 +79,7 @@ function validationGate(kind, step, finalGate) {
     kind,
     needs: ['run'],
     preflight(ctx, plan) {
+      check(!ctx.environmentInputCount, 'ST02', 'Staged validation cannot reproduce private dotenv inputs. Use a disposable project with an explicitly configured target; no private inputs are copied.');
       executionPreflight(ctx, ctx.root, plan.options, { typecheck: kind === 'migrate' || plan.language === 'ts' });
     },
     async perform(ctx, plan) {

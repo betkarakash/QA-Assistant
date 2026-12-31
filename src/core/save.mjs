@@ -2,6 +2,7 @@ import { check, digest, say } from './common.mjs';
 import { apply } from '../services/changes.mjs';
 import { mapConventions } from '../services/conventions.mjs';
 import { fingerprint, inventory } from '../services/project.mjs';
+import { checkTarget } from '../services/target.mjs';
 import { record } from '../services/state.mjs';
 
 // Each workflow supplies its own post-write state transition.
@@ -11,6 +12,7 @@ export function saveGate(kind, step, title, transition) {
     needs: ['write'],
     perform(ctx, plan) {
       apply(ctx, plan, () => {
+        checkTarget(ctx);
         const next = structuredClone(ctx.config);
         if (plan.changes.length) next.lastChange = ctx.id;
         next.approved = null;
@@ -54,10 +56,12 @@ export const saveGates = {
     next.mapping.conventions = mapConventions(ctx.root, next.mapping);
     delete next.features[plan.feature];
   }),
-  AU09: saveGate('automate', 'AU10', 'Scripts approved', (next, plan) => {
+  AU09: saveGate('automate', 'AU10', 'Scripts approved', (next, plan, ctx) => {
     next.features[plan.feature] = {
       source: plan.source, language: plan.language, traceability: plan.traceability, summary: plan.summary, cases: plan.cases,
-      specs: plan.specs.map(({ name, after }) => ({ name, hash: digest(after) }))
+      specs: plan.specs.map(({ name, after }) => ({ name, hash: digest(after) })),
+      validation: { version: 2, project: plan.options.project || '', target: ctx.target,
+        revision: plan.verification.revision, caseTargets: plan.options.caseTargets }
     };
   }),
   CT04: saveGate('undo', 'CT04', 'Changes undone', (next, plan) => {

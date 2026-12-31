@@ -2,6 +2,8 @@ import path from 'node:path';
 import { check, pretty, say } from '../core/common.mjs';
 import { confirm, permissions } from '../core/permissions.mjs';
 import { recoveryStatus, writeJSON } from './state.mjs';
+import { fingerprint } from './project.mjs';
+import { persistedTarget } from './target.mjs';
 import { exactSelection } from './verdict.mjs';
 
 export function checkID(id, step) {
@@ -20,9 +22,22 @@ export function address(input) {
 }
 
 export function status(ctx) {
+  let approvalStatus = 'not-approved';
+  if (ctx.config.approved) {
+    if (!exactSelection(ctx.config.selection)) approvalStatus = 'needs-review';
+    else if (ctx.policies.read !== 'allow' &&
+      !(ctx.policies.read === 'ask' && (ctx.flags.allow || '').split(',').includes('read'))) approvalStatus = 'read-required';
+    else {
+      try {
+        const target = persistedTarget(ctx);
+        approvalStatus = ctx.config.approved !== fingerprint(ctx.root) ? 'stale-revision'
+          : !target || ctx.config.target !== target ? 'stale-target' : 'current';
+      } catch { approvalStatus = 'unavailable'; }
+    }
+  }
   say('ST04', pretty({
     project: ctx.root, ready: !!ctx.config.ready,
-    approvedRevision: exactSelection(ctx.config.selection) ? ctx.config.approved || null : null,
+    approvalStatus, approvedRevision: approvalStatus === 'current' ? ctx.config.approved : null,
     profile: ctx.config.active || null, profiles: Object.keys(ctx.config.profiles), permissions: ctx.policies,
     previousChange: ctx.config.lastChange || null, history: path.join(ctx.dir, 'history'),
     recovery: recoveryStatus(ctx)

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { workspace } from '../helpers.mjs';
 import { bootstrapPreflight, playwrightTool, typeScriptTools, selectionPreflight, executionPreflight } from '../../src/services/preflight.mjs';
 import { makePlan, review } from '../../src/core/review.mjs';
+import { bindTarget } from '../../src/services/target.mjs';
 
 test('Bootstrap checks write access on the right folder and still permits a read-only preview', t => {
   const { root, base } = workspace(t);
@@ -38,7 +39,8 @@ test('a changed parent invalidates review even when the project is still absent'
   const parent = path.join(base, 'parent');
   fs.mkdirSync(parent);
   const root = path.join(fs.realpathSync(parent), 'new-project');
-  const ctx = { root, flags: {}, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  const ctx = { root, dir: home, flags: { 'dry-run': true }, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  bindTarget(ctx);
   const { destination } = bootstrapPreflight(root);
   const plan = makePlan(ctx, 'bootstrap', 'BS03', 'Create?', [], { destination });
   fs.renameSync(parent, parent + '-original');
@@ -50,7 +52,8 @@ test('a changed parent invalidates review even when the project is still absent'
 test('old Bootstrap approvals cannot resume without a destination check', async t => {
   const { base, home } = workspace(t);
   const root = path.join(fs.realpathSync(base), 'new-project');
-  const ctx = { root, flags: {}, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  const ctx = { root, dir: home, flags: { 'dry-run': true }, settings: path.join(home, 'manifest.json'), initialSettings: 'null\n' };
+  bindTarget(ctx);
   const old = makePlan(ctx, 'bootstrap', 'BS03', 'Create?', []);
   await assert.rejects(review(ctx, old, true), { step: 'CT03', message: /bootstrap again/ });
   assert.ok(!fs.existsSync(root));

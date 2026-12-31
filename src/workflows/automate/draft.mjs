@@ -25,3 +25,15 @@ export function draftFiles(feature, proposal, language = 'js') {
   }
   return entries.map(([name, after]) => ({ name, after }));
 }
+
+// A case ID is not globally unique in an adopted project. Bind every planned
+// test to the exact generated file and, for explicit selections, each relevant
+// project. The existing scaffold convention is api vs UI project names.
+export function caseTargets(feature, language, cases, project = '') {
+  const names = project ? project.split(',') : [];
+  return cases.flatMap(c => {
+    const projects = names.filter(name => c.layer === 'api' ? name === 'api' : name !== 'api');
+    if (names.length && !projects.length) return [];
+    return [{ id: c.id, file: 'tests/' + c.layer + '/' + feature + '.spec.' + language, projects }];
+  });
+}

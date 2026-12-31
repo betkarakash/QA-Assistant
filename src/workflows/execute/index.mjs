@@ -5,6 +5,7 @@ import { record } from '../../services/state.mjs';
 import { checkRun } from '../../services/check-run.mjs';
 import { executionPreflight, selectionPreflight } from '../../services/preflight.mjs';
 import { executeScope } from './scope.mjs';
+import { targetUnchanged } from '../../services/target.mjs';
 import { exactSelection, isPassing } from '../../services/verdict.mjs';
 
 export async function execute(ctx) {
@@ -22,7 +23,7 @@ export async function execute(ctx) {
   await permit(ctx, 'run', 'Run selected tests and project setup in ' + ctx.root);
   check(fingerprint(ctx.root) === revision, 'CT03', 'Project changed before launch.');
   const result = checkRun(ctx, ctx.root, selection, ctx.config.selection);
-  if (fingerprint(ctx.root) !== revision) result.status = 'Incomplete';
+  if (fingerprint(ctx.root) !== revision || !targetUnchanged(ctx)) result.status = 'Incomplete';
   if (!isPassing(result)) {
     say('EX06', 'QA triage required. Failure hints are indicators, not confirmed causes. No automatic fixes.');
     process.exitCode = 1;

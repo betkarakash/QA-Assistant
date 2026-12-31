@@ -72,7 +72,7 @@ Run `node ./bin/qa-init.mjs` for the guided menu, or use `node ./bin/qa-init.mjs
 | `migrate --feature login` | Preview with `--dry-run` before converting compatible login specs to TypeScript. |
 | `automate` | Draft from supplied evidence; review criteria links and gaps, then final scripts. JavaScript by default; specify `--language ts` for TypeScript. |
 | `execute` | Run an approved selection. Filter by project, literal match, feature, exact spec or tag. |
-| `status` | View project readiness, permissions and the local history location. |
+| `status` | View project readiness, current/stale approval, permissions and local history. |
 | `model-check` | Validate a configured model's draft response using synthetic requirements only, without writing project files. |
 | `undo` | Review a reversal of the most recent assistant file change. |
 | `recover --dry-run` | Inspect an interrupted workflow; use `--confirm` to record and clear a verified dead lock without changing project files. |
@@ -90,9 +90,9 @@ Use `--interactive` for prompts. A scripted review pauses with exit code `3` and
 | `CT03` rejects a stale review | Restart the relevant workflow and review the changed inputs. |
 | A workflow is interrupted or busy | Use `status` and `recover --dry-run`. Clear only a verified dead lock after reviewing the recovery plan. |
 | `CT04` lists unresolved paths | Inspect the listed files and the local backup before retrying. Rollback preserves independent replacements. |
-| `EX01` or `EX02` blocks execution | Check the target, project, exact file and test title. Use Adopt to review a changed selection or renew older approvals that lack exact file paths. |
+| `EX01` or `EX02` blocks execution | Check the target, project, exact file and test title. Use Adopt to review a changed selection or target; revalidate generated cases with Automate. Older approvals need a fresh review. |
 
-Only run code you trust. A temporary working copy uses your account's permissions. Keep credentials out of briefs and version control. Settings, reviews, backups and history live under `~/.qa-assistant/projects/` by default.
+Only run code you trust. A temporary working copy uses your account's permissions. Target validation tracks local dotenv changes without storing their contents; staged validation blocks private dotenv inputs instead of copying them. See the [review and safety guidance](document/USAGE.md#safety-and-current-limits). Keep credentials out of briefs and version control. Settings, reviews, backups and history live under `~/.qa-assistant/projects/` by default.
 
 Adopt currently expects one root Playwright config. Migration preserves compatible JavaScript logic and checks TypeScript parity. It cannot rewrite complex shared modules. Model tests use a mock. Live-provider validation, Windows revalidation of the latest fixes, Firefox and WebKit are still pending.
 
@@ -128,7 +128,7 @@ Use the MVP for current decisions where earlier proposals differ. The commands i
 | `main` | Validated foundation and subsequent releases |
 | `Dev` | Integration branch. Merge features here through reviewed pull requests after checks pass. |
 | `codex/qa-assistant-foundation` | Original foundation, merged through PRs #1 and #2 |
-| `feature/*` | Subsequent features branch from `Dev` and target `Dev` in their pull requests. |
+| `feature/*` and `fix/*` | Features and defect fixes branch from `Dev`; target `Dev` in their pull requests after regression verification. |
 | `release/*` | Cut from `Dev` for release validation. Bring any release fixes back to `Dev`. |
 
 After a successful release, merge the validated revision of `Dev` into `main`. Keep unreleased feature work out of that merge.

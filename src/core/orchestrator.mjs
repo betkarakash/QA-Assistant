@@ -7,6 +7,7 @@ import { validationGates } from '../services/staging.mjs';
 import { mapConventions } from '../services/conventions.mjs';
 import { directory, fingerprint, inventory } from '../services/project.mjs';
 import { context, record, recover, withLock } from '../services/state.mjs';
+import { bindTarget } from '../services/target.mjs';
 import { preference, status } from '../services/preferences.mjs';
 import { bootstrap } from '../workflows/bootstrap/index.mjs';
 import { adopt } from '../workflows/adopt/index.mjs';
@@ -27,6 +28,7 @@ async function dispatch(ctx, action) {
   if (action === 'model-check') return modelCheck(ctx);
   if (action === 'model' || action === 'permissions') return preference(ctx, action);
   await permit(ctx, 'read', 'Read relevant project files in ' + ctx.root);
+  if (action !== 'inspect') bindTarget(ctx);
   if (action === 'bootstrap' || action === 'resume') return tasks[action](ctx);
   check(existsSync(ctx.root), 'ST02', 'Project folder does not exist.');
   if (action === 'undo') return undo(ctx);
