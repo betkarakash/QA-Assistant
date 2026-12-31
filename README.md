@@ -96,17 +96,18 @@ Only run code you trust. A temporary working copy uses your account's permission
 
 Adopt currently expects one root Playwright config. Migration preserves compatible JavaScript logic and checks TypeScript parity. It cannot rewrite complex shared modules. Model tests use a mock. Live-provider validation, Windows revalidation of the latest fixes, Firefox and WebKit are still pending.
 
-## Upcoming milestones
+## Remaining release gates
 
-| Order | Planned work |
+Development priorities P02–P11 have been integrated into `Dev` with local regression coverage. P04 has a working scaffold; P05–P08 still have intentionally bounded capabilities. This is a development checkpoint, not a release.
+
+| Priority | What remains |
 | --- | --- |
-| 1 · P02–P03 | Revalidate task-specific prerequisites on Windows and improve recovery when a review is interrupted. |
-| 2 · P04–P06 | Verify Bootstrap across environments, map shared fixtures during Adopt and expand migration support. |
-| 3 · P07–P08 | Verify a real model and trace acceptance criteria through case design and both QA reviews. |
-| 4 · P09–P11 | Expand execution filters, regression coverage, failure analysis and per-case evidence. |
-| 5 · P12 | Validate Windows, supported browsers and clean package installation for release. |
+| P04 / P12 | Revalidate the latest integrated code on Windows, including the browser-dependent scenario, and exercise Chromium, Firefox and WebKit in a disposable sample. |
+| P07 | Configure and explicitly permit a real model profile for a synthetic-only contract check. A mock does not prove actual endpoint compatibility. |
+| P05 / P06 / P08 | Review real existing-project conventions and scope before adding controlled shared-code authoring and more complex migration. |
+| Release | Review the provisional MVP decisions before promoting a verified revision to `main`. No external integrations or distribution added. |
 
-See the [build tracker](document/PROGRESS.md) for test results and the two resolved rollback and approval issues. To check the assistant itself, run `npm.cmd test` from this repository. The [Windows guide](document/WINDOWS.md) covers setup and the optional end-to-end tests.
+See the [build tracker](document/PROGRESS.md) for verification evidence and the [Windows guide](document/WINDOWS.md) for the remaining platform checks.
 
 ## Design documents
 

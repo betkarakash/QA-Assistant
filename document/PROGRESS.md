@@ -22,9 +22,9 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | Phase | Scope | Feature branch status |
 | --- | --- | --- |
 | P01 | npm package, ES modules and test harness | Implemented. No runtime dependencies. |
-| P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Task-specific local tool, selection and model checks are implemented on the workflow-preflight branch. Browser and fixture availability are resolved only during permitted execution; Windows validation remains pending. |
+| P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Task-specific local tool, selection and model checks are integrated in Dev. Browser and fixture availability are resolved only during permitted execution; Windows validation remains pending. |
 | P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, lock ownership, durable effect marker and manually confirmed interrupted-run recovery. No automatic partial-write repair. |
-| P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
+| P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample; latest offline package and preview verified on Linux. Windows and the full browser matrix remain open. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Static import/caller and fixture-scope hints, selected baseline and approval. One root config; controlled editing of existing shared code remains pending. |
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | JS-compatible spec migration, exact discovery, project-aware type checking and static external-caller check. Complex type inference and rewriting shared modules remain pending. |
 | P07 | Model connector and draft contract | Permission-gated synthetic model check and numeric provider usage history. Local mock/replacement model tested; actual provider and usage-limit decision pending. |
@@ -32,7 +32,21 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P09 | Execute an approved revision and collect evidence (EX01–EX07) | Exact approval and project/title/feature/spec/tag filters; structured attempt evidence and categorical failure hints. Confirmed failure cause and ownership require QA. |
 | P10 | Harden approvals, recovery and validation | Rollback verifies file and directory identities; hard-exit and replaced-lock regressions verify safe interruption handling. Recovery identifies the backup run and never asserts that partial writes were rolled back. |
 | P11 | Local summaries and history (RP01–RP03) | Local outcome events distinguish waiting, declined, blocked, failed, incomplete and interrupted. History-write failure is reported separately. No external delivery. |
-| P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+| P12 | Integration, Windows checks and packaging | Latest Linux regression, six browser-independent live scenarios and clean offline package verified. Windows/browser verification and actual provider remain open. |
+
+## Integrated development checkpoint · 31 December 2026
+
+All implemented changes through P11 are integrated into `Dev` via PRs #6–#14. The tested P11 source tree was published unchanged. `main` remains at the previously validated development snapshot. No release has been promoted.
+
+| Latest Linux verification | Result |
+| --- | --- |
+| Node.js 24.24.0 / npm 11.21.3, `npm test` | 76 passed, zero failed or skipped. |
+| Offline built-in checks | 21 passed. |
+| `npm run test:playwright`, Playwright 1.62.1 | All three live API/discovery and scope scenarios passed, including separately executed approved tests and intentionally failed assertions. |
+| Selected migration/TypeScript scenarios, TypeScript 5.9.3 | All three browser-independent scenarios passed: negative migration checks, project config parity, TypeScript API authoring/traceability. The first browser-dependent migration/undo scenario was intentionally not run. |
+| `npm pack` and clean offline installation | 43 packaged files; 21 installed-package checks passed. Demo preview listed 11 files and created neither destination nor settings. |
+
+Windows/Edge was verified on an earlier build only. This Linux environment lacks runnable browser binaries; the latest UI migration/undo and Chromium/Firefox/WebKit matrix are unverified. The real provider is unverified; the connector's mock and replacement-model tests are not provider evidence. P05/P06/P08 are limited to the bounded workflows already described, not general shared-code rewriting or arbitrary framework automation. Q11–Q22 remain provisional. Do not promote this build to `main` without closing the release gates. See [Windows verification steps](WINDOWS.md).
 
 ## Local workflow outcome reporting · 31 December 2026
 
