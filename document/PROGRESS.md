@@ -23,7 +23,7 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | --- | --- | --- |
 | P01 | npm package, ES modules and test harness | Implemented. No runtime dependencies. |
 | P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Task-specific local tool, selection and model checks are implemented on the workflow-preflight branch. Browser and fixture availability are resolved only during permitted execution; Windows validation remains pending. |
-| P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, project lock and Bootstrap folder revalidation. |
+| P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, lock ownership, durable effect marker and manually confirmed interrupted-run recovery. No automatic partial-write repair. |
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Read-only map, selected baseline and approval. One root config. |
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | Verified JS-compatible login specs on Windows. Discovery must cover each source and destination spec. |
@@ -33,6 +33,12 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Interrupted workflow recovery · 31 December 2026
+
+**CT02–CT05** · Before any approved gate effect starts, persist a local marker with the run and review token. If the process exits unexpectedly, a new live workflow stops rather than reusing that decision. Status lists pending review tokens and process state. `recover --dry-run` previews; `recover --confirm` records an Interrupted outcome, invalidates the interrupted token and removes only a dead same-host workflow lock and marker. Unknown and live owners are preserved. The recovery command does not modify project files. Inspect the backup and prepare a fresh review before making further changes. It does not claim that an interrupted write was automatically rolled back.
+
+**Verification** · Linux: 58 automated tests (four new recovery regressions), 21 built-in checks and both live API scenarios passed. Latest Windows/browser-matrix validation remains pending.
 
 ## Workflow prerequisites · 31 December 2026
 

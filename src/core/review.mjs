@@ -3,9 +3,9 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { check, digest, pretty, plain, say } from './common.mjs';
 import { confirm, permit } from './permissions.mjs';
-import { directory, fingerprint, getText, readJSON } from '../services/project.mjs';
+import { directory, fingerprint, getText, readJSON, stat } from '../services/project.mjs';
 import { bootstrapPreflight } from '../services/preflight.mjs';
-import { record, writeJSON } from '../services/state.mjs';
+import { interruptedPath, record, withReviewEffect, writeJSON } from '../services/state.mjs';
 import { exactSelection } from '../services/verdict.mjs';
 
 export function makePlan(ctx, kind, gate, question, changes, extra = {}) {
@@ -58,6 +58,7 @@ const receiptPath = (ctx, id) => path.join(ctx.dir, 'reviews', id + '.json');
 export async function resume(ctx) {
   const id = ctx.flags.approve;
   check(/^[a-f0-9]{24}$/.test(id || ''), 'CT03', 'Provide the review ID with --approve.');
+  check(!stat(interruptedPath(ctx, id)), 'CT03', 'This review was interrupted. Prepare a fresh review.');
   const plan = readJSON(receiptPath(ctx, id), null);
   check(plan && tokenFor(plan) === id, 'CT03', 'Unknown, changed or already completed review.');
   return review(ctx, plan, true);
@@ -99,6 +100,8 @@ export async function review(ctx, plan, resuming = false) {
   // dependency is retryable without replaying an approval that already ran.
   gate.preflight?.(ctx, plan);
   // Consume before the effect so a crash cannot turn a used decision into a fresh approval.
-  if (resuming) fs.unlinkSync(receipt);
-  return gate.perform(ctx, plan);
+  return withReviewEffect(ctx, plan, token, () => {
+    if (resuming) fs.unlinkSync(receipt);
+    return gate.perform(ctx, plan);
+  });
 }

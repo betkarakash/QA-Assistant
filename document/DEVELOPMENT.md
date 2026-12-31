@@ -30,4 +30,6 @@ Every runner row carries an `identity` array with the Playwright project, exact 
 
 Keep `file` for exact per-spec discovery and reserve the stable `key` for comparing JS with TS at MG05. The migration workflow lists source files for baseline discovery and destination files for staged discovery in `requiredSpecs`. Discovery must find every listed file. Only the cross-language comparison treats the two extensions as equivalent.
 
+Persist an effect marker before consuming a review; clear it after normal completion. A hard process exit leaves the marker and workflow lock. Recovery requires an explicit decision and a confirmed dead local owner; record the interruption and deny replay before releasing the lock. Never automatically alter project files during recovery. Serialize recovery and live workflow startup; retain unknown or live locks for manual inspection.
+
 When a save fails, verify the file and its entire directory chain before reversing each change. A different file can have identical text. Keep conflicting paths intact, report them at CT04 and continue restoring independent changes. Remove only empty directories created by the failed attempt.
