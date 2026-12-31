@@ -204,3 +204,17 @@ test('migration checks TypeScript and type declarations before the live baseline
   assert.doesNotMatch(missingTypes, /\[EX03\]|\[CT02\]/);
   assert.ok(fs.existsSync(path.join(root, 'tests/api/login.spec.js')));
 });
+
+test('Inspect and Adopt preview map fixture conventions without executing or sharing source', t => {
+  const { cli, root, bootstrap } = workspace(t);
+  bootstrap();
+  fs.writeFileSync(path.join(root, 'tests/api/login.spec.js'),
+    "const { test } = require('../../fixtures/test');\nthrow new Error('Do not execute or display this source');");
+  for (const args of [['inspect'], ['adopt', '--dry-run']]) {
+    const output = cli(0, ...args);
+    assert.match(output, /"kind": "static hints"/);
+    assert.match(output, /"workerScopeHints": 1/);
+    assert.match(output, /"impactedSpecs": \[\s*"tests\/api\/login.spec.js"/);
+    assert.doesNotMatch(output, /Do not execute or display this source/);
+  }
+});

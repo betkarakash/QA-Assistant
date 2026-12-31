@@ -4,7 +4,8 @@ import { permit } from './permissions.mjs';
 import { resume } from './review.mjs';
 import { saveGates } from './save.mjs';
 import { validationGates } from '../services/staging.mjs';
-import { directory, inventory } from '../services/project.mjs';
+import { mapConventions } from '../services/conventions.mjs';
+import { directory, fingerprint, inventory } from '../services/project.mjs';
 import { context, recover, withLock } from '../services/state.mjs';
 import { preference, status } from '../services/preferences.mjs';
 import { bootstrap } from '../workflows/bootstrap/index.mjs';
@@ -27,8 +28,14 @@ async function dispatch(ctx, action) {
   if (action === 'bootstrap' || action === 'resume') return tasks[action](ctx);
   check(existsSync(ctx.root), 'ST02', 'Project folder does not exist.');
   if (action === 'undo') return undo(ctx);
+  const inspectConventions = action === 'inspect' || action === 'adopt';
+  if (inspectConventions) ctx.inventoryRevision = fingerprint(ctx.root);
   ctx.inventory = inventory(ctx.root);
-  if (action === 'inspect' || action === 'adopt') say('AD01', pretty(ctx.inventory));
+  if (inspectConventions) {
+    ctx.inventory.conventions = mapConventions(ctx.root, ctx.inventory);
+    check(ctx.inventoryRevision === fingerprint(ctx.root), 'CT03', 'Project changed during inspection. Inspect again.');
+    say('AD01', pretty(ctx.inventory));
+  }
   if (action === 'inspect') return;
   check(ctx.inventory.runner, 'AD01', 'The project package.json must declare playwright or @playwright/test.');
   check(ctx.inventory.config.length === 1, 'AD01',
