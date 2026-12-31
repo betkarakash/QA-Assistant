@@ -229,3 +229,12 @@ test('migration preview refuses selecting JS specs referenced by unrelated modul
   assert.ok(fs.existsSync(path.join(root, 'tests/api/login.spec.js')));
   assert.ok(!fs.existsSync(path.join(root, 'tests/api/login.spec.ts')));
 });
+
+test('traceability-only authoring does not claim identical user-owned specs', t => {
+  const { cli, root, bootstrap } = workspace(t);
+  bootstrap();
+  const source = fs.readFileSync(new URL('../../src/templates/demo/tests/api/login.spec.js.txt', import.meta.url), 'utf8');
+  fs.writeFileSync(path.join(root, 'tests/api/login.spec.js'), source);
+  assert.match(cli(2, 'automate', '--demo', '--project', 'api'), /AU06.*user-owned or edited spec/);
+  assert.equal(fs.readFileSync(path.join(root, 'tests/api/login.spec.js'), 'utf8'), source);
+});

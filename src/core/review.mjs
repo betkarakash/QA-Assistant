@@ -34,6 +34,9 @@ function verify(ctx, plan) {
     if (result) check(exactSelection(result.selected), 'CT03',
       'This review lacks exact test paths. Start the workflow again.');
   }
+  if (plan.kind === 'automate') {
+    check(plan.traceability?.version === 1, 'CT03', 'This authoring review lacks criteria traceability. Start Automate again.');
+  }
   check(plan.revision === fingerprint(ctx.root), 'CT03', 'The project changed. Prepare a fresh review.');
   for (const item of plan.changes) {
     check(getText(ctx.root, item.name) === item.before, 'CT03', 'Stale candidate for ' + item.name);

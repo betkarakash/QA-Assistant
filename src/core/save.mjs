@@ -56,7 +56,7 @@ export const saveGates = {
   }),
   AU09: saveGate('automate', 'AU10', 'Scripts approved', (next, plan) => {
     next.features[plan.feature] = {
-      source: plan.source, summary: plan.summary, cases: plan.cases,
+      source: plan.source, language: plan.language, traceability: plan.traceability, summary: plan.summary, cases: plan.cases,
       specs: plan.specs.map(({ name, after }) => ({ name, hash: digest(after) }))
     };
   }),
