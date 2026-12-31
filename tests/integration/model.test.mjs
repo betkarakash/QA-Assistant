@@ -78,3 +78,18 @@ test('switching model profiles leaves the second project and both test directori
   assert.match(b.cli(0, 'status'), /"profile": "local"/);
   assert.ok(!fs.existsSync(a.root) && !fs.existsSync(b.root));
 });
+
+test('real model preflight rejects missing profiles, invalid model settings and unavailable credentials before sharing', async () => {
+  const ctx = { flags: { brief: 'Check the sample form' }, policies: { share: 'deny' }, decisions: [],
+    config: { profiles: {}, active: 'local' } };
+  await assert.rejects(modelCandidate(ctx, 'login'), { step: 'AU01', message: /Choose a model profile/ });
+  ctx.config.profiles.local = { url: 'http://127.0.0.1:1234/v1', model: ' ' };
+  await assert.rejects(modelCandidate(ctx, 'login'), { step: 'AU01', message: /valid model name/ });
+  ctx.config.profiles.local.model = 'a';
+  ctx.config.profiles.local.keyEnv = 'invalid=key';
+  await assert.rejects(modelCandidate(ctx, 'login'), { step: 'AU01', message: /valid environment variable name/ });
+  const missing = 'QA_PREFLIGHT_MISSING_KEY_' + process.pid;
+  ctx.config.profiles.local.keyEnv = missing;
+  await assert.rejects(modelCandidate(ctx, 'login'), { step: 'AU01', message: /key environment variable is missing/ });
+  assert.deepEqual(ctx.decisions, []);
+});

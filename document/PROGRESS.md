@@ -22,7 +22,7 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | Phase | Scope | Feature branch status |
 | --- | --- | --- |
 | P01 | npm package, ES modules and test harness | Implemented. No runtime dependencies. |
-| P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Bootstrap now checks the destination and write access offline. Checks for other tasks remain in progress. |
+| P02 | CLI, project settings, permissions and preflight (ST01–ST04) | Task-specific local tool, selection and model checks are implemented on the workflow-preflight branch. Browser and fixture availability are resolved only during permitted execution; Windows validation remains pending. |
 | P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, project lock and Bootstrap folder revalidation. |
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Read-only map, selected baseline and approval. One root config. |
@@ -33,6 +33,20 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Workflow prerequisites · 31 December 2026
+
+**Scope** · P02 only. Q11–Q22 remain provisional at the user's request. No new integration, browser installation, recovery policy or workflow has been added.
+
+- Bootstrap and read-only previews remain offline. Inspection does not execute project configuration.
+- Adopt and Execute check the locally installed Playwright CLI and selection syntax before requesting a run. Execute still requires the approved revision and exact scope first.
+- Migrate checks TypeScript and Node.js type declarations as well as Playwright before the full baseline and again at approved staged validation.
+- Automate can draft before tools are installed. A warning explains that the pending draft cannot be validated without the required tools. The selected real model's endpoint, model name and local key availability are checked before asking to send requirements.
+- At AU07 and MG03, absent prerequisites stop validation without consuming a saved approval. A changed project or settings still require a fresh review. Actual project code runs only after permission, and once validation starts the approval remains one-use.
+
+The checks inspect readable local paths; they do not prove browser installation, the integrity of dependencies, external service reachability, successful fixture setup or passing tests. Those must be verified by a permitted run. Replacement runners can declare an optional preflight hook without depending on Playwright's layout.
+
+**Verification** · Linux Node.js 24.24.0: 54 automated tests passed, including seven new regressions for offline tool checks, model configuration, selection validation, missing prerequisites and unconsumed approvals. All 21 built-in diagnostics, both live API scenarios and the browser-independent migration rejection scenario also passed. Windows and full browser checks remain pending.
 
 ## Bootstrap preflight · 27 December 2026
 

@@ -58,6 +58,23 @@ node .\bin\qa-init.mjs migrate --root "$project" --feature login --dry-run
 node .\bin\qa-init.mjs undo --root "$project" --dry-run
 ```
 
+## Task-specific prerequisite checks
+
+Before live work, ST02 reports locally missing prerequisites and how to resolve them. Run the install commands in the test project, not in the assistant checkout.
+
+| Task | Local prerequisites |
+| --- | --- |
+| Bootstrap | New or empty destination and writable parent/folder. No npm install, browser or AI. |
+| Inspect / dry run / status | Relevant readable project or settings. No project code, Playwright, browser or AI execution. |
+| Adopt / Execute | Declared Playwright dependency, one root config and the readable local Playwright CLI. Run `npm install` if missing. Execute also requires a current approved revision and selection. |
+| Migrate | Adopt prerequisites, compatible JS files, removal permission, and local TypeScript plus Node declarations (`npm install -D typescript @types/node`). |
+| Automate | A demo scaffold or a valid feature and brief. Real model authoring requires a configured model profile and its key variable, if specified. Missing Playwright is a draft-only warning; validation cannot start without it. |
+| Undo | Most recent project backup and permitted, reviewed file changes; no model or runner required. |
+
+Use comma-separated project names without surrounding spaces or duplicates (e.g. `api,chromium`). Execute's literal `--match` accepts up to 120 characters. Local metadata checks do not execute configuration, probe a model endpoint or download a browser. The appropriate browser and fixtures are checked during the permitted test run; API tests do not automatically require a browser.
+
+If AU07 or MG03 cannot start validation because a required local tool is missing, the saved review remains pending. Install the tool and retry the same review only if the project and settings are unchanged. An npm install may change a tracked lockfile and invalidate the review; in that case, prepare a fresh plan. A validation that actually started still consumes its approval.
+
 ## Reviews, permissions and profiles
 
 **Bootstrap reviews** · Leave the destination and its parent in place while reviewing. If the target was absent, let Bootstrap create it. Creating a folder manually after review, swapping an empty folder or replacing its parent requires a fresh Bootstrap plan. Reviews saved before this check also need a fresh plan. If CT03 stops the operation, rerun the preview and review the new plan.

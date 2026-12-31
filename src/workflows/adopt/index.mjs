@@ -5,12 +5,15 @@ import { checkRun } from '../../services/check-run.mjs';
 import { fingerprint } from '../../services/project.mjs';
 import { describeSelection, isPassing } from '../../services/verdict.mjs';
 import { record } from '../../services/state.mjs';
+import { executionPreflight, selectionPreflight } from '../../services/preflight.mjs';
 
 export async function adopt(ctx) {
   const inventory = ctx.inventory;
+  selectionPreflight(ctx.selection);
   const plan = makePlan(ctx, 'adopt', 'AD03', 'Approve these conventions and this selection for execution?', [],
     { inventory, note: pretty(inventory) });
   if (!ctx.flags['dry-run']) {
+    executionPreflight(ctx, ctx.root, ctx.selection);
     await permit(ctx, 'run', 'Discover and run selected existing tests, including project setup code.');
     check(fingerprint(ctx.root) === plan.revision, 'CT03', 'Project changed before the baseline.');
     const result = checkRun(ctx, ctx.root, ctx.selection);

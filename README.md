@@ -84,7 +84,7 @@ Use `--interactive` for prompts. A scripted review pauses with exit code `3` and
 | Node cannot find `qa-init.mjs` | Open the assistant checkout and confirm `Test-Path ./bin/qa-init.mjs` returns `True`. Keep the generated project separate. |
 | `ST01` or `BS01` stops Bootstrap | Check the parent path and choose a new or empty folder. Use `inspect` for an existing suite. Keep existing files intact. |
 | No tests after Bootstrap | Bootstrap prepares the folders. Use Automate to add the first reviewed tests. |
-| `ST02` reports missing project tools | Run the npm install in the generated project. Migration also requires TypeScript and `@types/node`. |
+| `ST02` reports missing project tools | Run `npm install` in the generated project. Migration also requires `npm install -D typescript @types/node`. Draft previews remain available; a blocked validation review can be retried if the project and settings are unchanged. |
 | `CT03` rejects a stale review | Restart the relevant workflow and review the changed inputs. |
 | `CT04` lists unresolved paths | Inspect the listed files and the local backup before retrying. Rollback preserves independent replacements. |
 | `EX01` or `EX02` blocks execution | Check the target, project, exact file and test title. Use Adopt to review a changed selection or renew older approvals that lack exact file paths. |
@@ -97,7 +97,7 @@ Adopt currently expects one root Playwright config. Migration preserves compatib
 
 | Order | Planned work |
 | --- | --- |
-| 1 · P02–P03 | Check prerequisites per task and improve recovery when a review is interrupted. |
+| 1 · P02–P03 | Revalidate task-specific prerequisites on Windows and improve recovery when a review is interrupted. |
 | 2 · P04–P06 | Verify Bootstrap across environments, map shared fixtures during Adopt and expand migration support. |
 | 3 · P07–P08 | Verify a real model and trace acceptance criteria through case design and both QA reviews. |
 | 4 · P09–P11 | Expand execution filters, regression coverage, failure analysis and per-case evidence. |

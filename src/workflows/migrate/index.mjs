@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { check } from '../../core/common.mjs';
 import { permit } from '../../core/permissions.mjs';
@@ -9,6 +8,7 @@ import { change } from '../../services/changes.mjs';
 import { checkRun } from '../../services/check-run.mjs';
 import { describeSelection, isPassing } from '../../services/verdict.mjs';
 import { record } from '../../services/state.mjs';
+import { executionPreflight } from '../../services/preflight.mjs';
 
 export async function migrate(ctx) {
   const feature = checkID(ctx.flags.feature, 'MG01');
@@ -26,8 +26,7 @@ export async function migrate(ctx) {
     changes, { feature, options: { ...ctx.selection, requiredSpecs: converted } });
   if (!ctx.flags['dry-run']) {
     check(ctx.policies.remove !== 'deny', 'CT01', 'Migration needs permission to remove superseded JS files.');
-    check(fs.existsSync(path.join(ctx.root, 'node_modules', 'typescript', 'bin', 'tsc')),
-      'MG02', 'Install TypeScript and @types/node in the project first.');
+    executionPreflight(ctx, ctx.root, ctx.selection, { typecheck: true });
     await permit(ctx, 'run', 'Run the full pre-migration suite.');
     check(fingerprint(ctx.root) === plan.revision, 'CT03', 'Project changed before the baseline.');
     plan.baseline = checkRun(ctx, ctx.root, { ...ctx.selection, requiredSpecs: specs });

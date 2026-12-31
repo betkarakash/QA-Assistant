@@ -2,13 +2,26 @@ import { check, error, say } from '../core/common.mjs';
 import { permit } from '../core/permissions.mjs';
 import { address } from '../services/preferences.mjs';
 
-export async function modelCandidate(ctx, feature) {
-  const client = ctx.config.profiles[ctx.config.active];
-  check(client, 'AU01', 'Choose a model profile or try --demo in the sample project.');
+// Check only the configuration and local credential availability. This never
+// probes the endpoint or exposes a key. Connectivity is checked by the
+// permission-gated request, not by a hidden preflight network call.
+export function modelPreflight(ctx) {
+  const { profiles, active } = ctx.config;
+  const client = Object.hasOwn(profiles, active) ? profiles[active] : null;
+  check(client, 'AU01', 'Choose a model profile with qa model --name <name> --confirm or try --demo in the sample project.');
+  check(typeof client.model === 'string' && client.model.trim() && !/[\r\n]/.test(client.model),
+    'AU01', 'The selected profile needs a valid model name. Update it with qa model.');
   const endpoint = address(client.url) + '/chat/completions';
-  const text = ctx.flags.brief;
+  check(!client.keyEnv || (typeof client.keyEnv === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(client.keyEnv)),
+    'AU01', 'The selected profile needs a valid environment variable name for its key.');
   const key = client.keyEnv ? process.env[client.keyEnv] : null;
-  check(!client.keyEnv || key, 'AU01', 'The configured key variable is missing.');
+  check(!client.keyEnv || key?.trim(), 'AU01', 'The configured key environment variable is missing or empty. Set it before authoring.');
+  return { endpoint, model: client.model, key };
+}
+
+export async function modelCandidate(ctx, feature) {
+  const { endpoint, model, key } = modelPreflight(ctx);
+  const text = ctx.flags.brief;
   const prompt = [
     'Draft JavaScript Playwright tests using only the supplied evidence. Never invent selectors, paths, credentials, status codes or expectations.',
     'Reply in JSON with summary, cases:[{id,layer:"api" or "ui",expect}], files:{relative_path:complete_js_source}.',
@@ -17,13 +30,18 @@ export async function modelCandidate(ctx, feature) {
     'Use the requested fixtures and page objects. Use relative URLs. No shell commands, secrets, skips or external setup.',
     'Feature: ' + feature, 'Requirements: ' + text
   ].join('\n');
-  say('AU01', 'Destination', endpoint, 'Model', client.model, '\nOutgoing text\n' + prompt);
+  say('AU01', 'Destination', endpoint, 'Model', model, '\nOutgoing text\n' + prompt);
   await permit(ctx, 'share', 'Send only the displayed text to this profile. No repository files are uploaded.');
-  const response = await fetch(endpoint, {
-    method: 'POST', signal: AbortSignal.timeout(45000), redirect: 'error',
-    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
-    body: JSON.stringify({ model: client.model, messages: [{ role: 'user', content: prompt }] })
-  });
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST', signal: AbortSignal.timeout(45000), redirect: 'error',
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }] })
+    });
+  } catch {
+    throw error('AU01', 'Could not reach the selected model endpoint. Check its address, service and network. No provider switch attempted.');
+  }
   check(response.ok, 'AU01', 'The selected provider returned HTTP ' + response.status + '. No provider switch attempted.');
   let candidate;
   try {

@@ -145,3 +145,62 @@ test('migration preview scopes one feature and blocks conflicting TS files', t =
   assert.match(cli(2, ...args), /MG01/);
   assert.equal(fs.readFileSync(path.join(root, 'tests/ui/login.spec.ts'), 'utf8'), 'keep me');
 });
+
+test('Adopt and Execute check prerequisites before starting Playwright but permit offline previews', t => {
+  const { cli, root, home, bootstrap } = workspace(t);
+  bootstrap();
+  fs.writeFileSync(path.join(root, 'playwright.config.js'), 'throw new Error("Must not run");');
+  assert.match(cli(0, 'adopt', '--dry-run'), /Dry run/);
+  const adopt = cli(2, 'adopt');
+  assert.match(adopt, /ST02.*Playwright CLI.*npm install/);
+  assert.doesNotMatch(adopt, /\[EX03\]|\[CT02\]/);
+  const projects = path.join(home, 'projects');
+  const manifest = path.join(projects, fs.readdirSync(projects)[0], 'manifest.json');
+  const config = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  config.approved = fingerprint(root);
+  config.selection = [['api', 'tests/api/login.spec.js', 'LOGIN-01']];
+  writeJSON(manifest, config);
+  assert.match(cli(0, 'execute', '--dry-run'), /No tests run/);
+  const execute = cli(2, 'execute');
+  assert.match(execute, /ST02.*Playwright CLI.*npm install/);
+  assert.doesNotMatch(execute, /\[EX03\]|\[CT02\]/);
+});
+
+test('authoring warns about missing tools; validation keeps a blocked approval available', t => {
+  const { cli, root, home, bootstrap } = workspace(t);
+  bootstrap();
+  const draft = cli(3, 'automate', '--demo', '--project', 'api');
+  assert.match(draft, /ST02.*Draft only.*Playwright CLI/);
+  const id = draft.match(/--approve ([a-f0-9]{24}) /)[1];
+  const projects = path.join(home, 'projects');
+  const receipt = path.join(projects, fs.readdirSync(projects)[0], 'reviews', id + '.json');
+  const before = fs.readFileSync(receipt, 'utf8');
+  const blocked = cli(2, 'resume', '--approve', id, '--allow', 'run');
+  assert.match(blocked, /ST02.*Playwright CLI/);
+  assert.doesNotMatch(blocked, /\[AU08\]|\[EX03\]/);
+  assert.equal(fs.readFileSync(receipt, 'utf8'), before);
+  assert.ok(!fs.existsSync(path.join(root, 'tests/api/login.spec.js')));
+  assert.match(cli(2, 'automate', '--demo', '--project', 'api,api'), /EX02.*duplicate/);
+});
+
+test('migration checks TypeScript and type declarations before the live baseline', t => {
+  const { cli, root, bootstrap } = workspace(t);
+  bootstrap();
+  fs.writeFileSync(path.join(root, 'tests/api/login.spec.js'), 'test("login", () => {});');
+  cli(0, 'permissions', '--set', 'remove=ask', '--confirm');
+  const deps = path.join(root, 'node_modules');
+  const runner = path.join(deps, 'playwright', 'cli.js');
+  fs.mkdirSync(path.dirname(runner), { recursive: true });
+  fs.writeFileSync(runner, 'throw new Error("Must not run");');
+  assert.match(cli(0, 'migrate', '--feature', 'login', '--dry-run'), /Dry run/);
+  const missingTS = cli(2, 'migrate', '--feature', 'login');
+  assert.match(missingTS, /ST02.*TypeScript CLI/);
+  assert.doesNotMatch(missingTS, /\[EX03\]|\[CT02\]/);
+  const tsc = path.join(deps, 'typescript', 'bin', 'tsc');
+  fs.mkdirSync(path.dirname(tsc), { recursive: true });
+  fs.writeFileSync(tsc, 'throw new Error("Must not run");');
+  const missingTypes = cli(2, 'migrate', '--feature', 'login');
+  assert.match(missingTypes, /ST02.*type declarations/);
+  assert.doesNotMatch(missingTypes, /\[EX03\]|\[CT02\]/);
+  assert.ok(fs.existsSync(path.join(root, 'tests/api/login.spec.js')));
+});

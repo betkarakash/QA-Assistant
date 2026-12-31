@@ -95,6 +95,9 @@ export async function review(ctx, plan, resuming = false) {
     await permit(ctx, action, description);
   }
   verify(ctx, plan);
+  // Verify prerequisites before consuming a pending decision. A missing local
+  // dependency is retryable without replaying an approval that already ran.
+  gate.preflight?.(ctx, plan);
   // Consume before the effect so a crash cannot turn a used decision into a fresh approval.
   if (resuming) fs.unlinkSync(receipt);
   return gate.perform(ctx, plan);
