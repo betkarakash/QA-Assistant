@@ -75,3 +75,40 @@ test('real local API flow, scope checks, independent execution, adoption and sta
   assert.ok(records.some(r => r.status === 'Passed' && r.result.code === 0));
   assert.ok(records.some(r => r.status === 'Project adopted'));
 });
+
+test('Execute filters exact features, paths and tags and records redacted failure hints', t => {
+  const { root, bootstrap, cli, pending, env, home } = workspace(t);
+  bootstrap();
+  copyPlaywright(root);
+  fs.writeFileSync(path.join(root, 'tests/api/login.spec.js'), `
+    const { test, expect } = require('playwright/test');
+    test('LOGIN-API-01', { tag: '@smoke' }, () => {
+      expect(process.env.QA_FAIL_CASE === 'yes' ? 'SECRET_VALUE' : 'ok').toBe('ok');
+    });
+    test('LOGIN-API-02', { tag: '@regression' }, () => expect(1).toBe(1));
+  `);
+  fs.writeFileSync(path.join(root, 'tests/api/session.spec.js'), `
+    const { test, expect } = require('playwright/test');
+    test('SESSION-API-01', { tag: '@smoke' }, () => expect(1).toBe(1));
+  `);
+  const approval = pending('adopt', '--project', 'api', '--allow', 'run');
+  cli(0, 'resume', '--approve', approval, '--allow', 'write');
+  const feature = cli(0, 'execute', '--feature', 'login', '--project', 'api', '--allow', 'run');
+  assert.match(feature, /Passed \| 2 of 2/);
+  assert.doesNotMatch(feature, /SESSION-API-01/);
+  assert.match(cli(0, 'execute', '--spec', 'tests/api/session.spec.js', '--allow', 'run'), /Passed \| 1 of 1/);
+  assert.match(cli(0, 'execute', '--tag', '@smoke', '--allow', 'run'), /Passed \| 2 of 2/);
+  const combined = cli(0, 'execute', '--feature', 'login', '--tag', '@smoke', '--match', 'LOGIN-API-01', '--allow', 'run');
+  assert.match(combined, /Passed \| 1 of 1/);
+  assert.doesNotMatch(combined, /LOGIN-API-02|SESSION-API-01/);
+  const missing = cli(2, 'execute', '--tag', '@missing', '--allow', 'run');
+  assert.doesNotMatch(missing, /\[EX03\]/);
+  env.QA_FAIL_CASE = 'yes';
+  const failed = cli(1, 'execute', '--tag', '@smoke', '--spec', 'tests/api/login.spec.js', '--allow', 'run');
+  assert.match(failed, /Assertion mismatch \(QA triage\)/);
+  assert.doesNotMatch(failed, /SECRET_VALUE/);
+  const history = fs.readdirSync(home, { recursive: true }).filter(f => f.includes('history') && f.endsWith('.json'));
+  const records = history.map(f => JSON.parse(fs.readFileSync(path.join(home, f))));
+  assert.ok(records.some(r => r.status === 'Failed' && r.result.rows.some(row => row.failureHints.includes('Assertion mismatch (QA triage)'))));
+  assert.doesNotMatch(JSON.stringify(records), /SECRET_VALUE/);
+});

@@ -125,3 +125,37 @@ test('invalid proposals cannot become reviewable drafts', () => {
     { files: { ...proposal.files, [name]: '// LOGIN-API-01' } }
   ]) assert.throws(() => draftFiles('login', { ...proposal, ...change }));
 });
+
+test('discovery and actual run must honor exact file, project, title and tag filters', t => {
+  const { root } = workspace(t);
+  const spec = report(['passed']);
+  spec.suites[0].specs[0].tags = ['smoke'];
+  const rows = results(spec, root);
+  const approved = rows.map(row => row.identity);
+  let launched = 0;
+  let changeTag = false;
+  const ctx = { runner: (_, __, options, list) => {
+    if (!list) launched++;
+    return { rows: !list && changeTag ? rows.map(r => ({ ...r, tags: ['@other'] })) : rows, code: 0 };
+  } };
+  for (const options of [{ files: ['other.spec.js'] }, { tag: '@other' }, { project: 'other' }, { match: 'NO-SUCH' }]) {
+    assert.throws(() => checkRun(ctx, root, options, approved), { step: 'EX02', message: /outside the requested/ });
+  }
+  assert.equal(launched, 0);
+  assert.equal(checkRun(ctx, root, { files: ['login.spec.js'], tag: '@smoke', project: 'api', match: 'LOGIN-API-10' }, approved).status, 'Passed');
+  changeTag = true;
+  assert.equal(checkRun(ctx, root, { tag: '@smoke' }, approved).status, 'Incomplete');
+});
+
+test('failure evidence is categorical and never stores raw error or attachment paths', () => {
+  const input = report(['failed']);
+  const attempt = input.suites[0].specs[0].tests[0].results[0];
+  attempt.error = { message: 'AssertionError: Expected: ok Received: SECRET_VALUE', stack: 'PRIVATE_STACK' };
+  attempt.attachments = [{ path: '/private/trace.zip' }];
+  const [row] = results(input);
+  assert.deepEqual(row.failureHints, ['Assertion mismatch (QA triage)']);
+  assert.equal(row.attempts[0].attachmentCount, 1);
+  assert.doesNotMatch(JSON.stringify(row), /SECRET_VALUE|PRIVATE_STACK|private\/trace/);
+  attempt.error.message = 'Error: ECONNREFUSED';
+  assert.deepEqual(results(input)[0].failureHints, ['Environment/setup indicator']);
+});

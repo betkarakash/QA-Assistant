@@ -71,7 +71,7 @@ Run `node ./bin/qa-init.mjs` for the guided menu, or use `node ./bin/qa-init.mjs
 | `adopt` | Capture a passing baseline and review an existing suite or an expanded selection. |
 | `migrate --feature login` | Preview with `--dry-run` before converting compatible login specs to TypeScript. |
 | `automate` | Draft from supplied evidence; review criteria links and gaps, then final scripts. JavaScript by default; specify `--language ts` for TypeScript. |
-| `execute` | Run an approved selection. Use `--project api` or `--match "LOGIN-API-01"` to narrow it. |
+| `execute` | Run an approved selection. Filter by project, literal match, feature, exact spec or tag. |
 | `status` | View project readiness, permissions and the local history location. |
 | `model-check` | Validate a configured model's draft response using synthetic requirements only, without writing project files. |
 | `undo` | Review a reversal of the most recent assistant file change. |

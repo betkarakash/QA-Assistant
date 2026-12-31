@@ -4,15 +4,16 @@ import { fingerprint } from '../../services/project.mjs';
 import { record } from '../../services/state.mjs';
 import { checkRun } from '../../services/check-run.mjs';
 import { executionPreflight, selectionPreflight } from '../../services/preflight.mjs';
+import { executeScope } from './scope.mjs';
 import { exactSelection, isPassing } from '../../services/verdict.mjs';
 
 export async function execute(ctx) {
   const revision = fingerprint(ctx.root);
-  const selection = ctx.selection;
   check(ctx.config.approved === revision && ctx.config.target === ctx.target && ctx.config.selection?.length,
     'EX01', 'No approved revision for these files and target. Review with Adopt or approve scripts first.');
   check(exactSelection(ctx.config.selection), 'EX01',
     'This approval lacks exact test paths. Review the selection again with Adopt.');
+  const selection = executeScope(ctx);
   selectionPreflight(selection);
   say('EX01', revision.slice(0, 12), pretty(selection));
   if (ctx.flags['dry-run']) return say('RP01', 'No tests run. Discovery also requires running project code.');
@@ -28,7 +29,7 @@ export async function execute(ctx) {
   }
   if (fingerprint(ctx.root) !== revision) result.status = 'Incomplete';
   if (!isPassing(result)) {
-    say('EX06', 'QA review required. Check the failing cases and environment. No automatic fixes.');
+    say('EX06', 'QA triage required. Failure hints are indicators, not confirmed causes. No automatic fixes.');
     process.exitCode = 1;
   }
   record(ctx, result.status, { step: 'EX05', revision, selection, result });

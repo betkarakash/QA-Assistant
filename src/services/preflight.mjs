@@ -62,7 +62,7 @@ export function typeScriptTools(root) {
   return entry;
 }
 
-export function selectionPreflight({ project = '', match = '' } = {}) {
+export function selectionPreflight({ project = '', match = '', tag = '', files } = {}) {
   if (project) {
     const names = project.split(',');
     check(names.every(name => /^[\w .-]{1,80}$/.test(name) && name.trim() === name),
@@ -70,6 +70,11 @@ export function selectionPreflight({ project = '', match = '' } = {}) {
     check(new Set(names).size === names.length, 'EX02', 'Remove duplicate Playwright project names.');
   }
   check(match.length <= 120, 'EX02', 'Use a short literal test title or case ID (up to 120 characters).');
+  check(!tag || /^@[A-Za-z0-9_-]{1,64}$/.test(tag), 'EX02', 'Use one exact @tag, for example @smoke.');
+  if (files !== undefined) check(Array.isArray(files) && files.length > 0 && files.length <= 100 &&
+    files.every(f => typeof f === 'string' && f.length > 0 && f.length <= 250 &&
+      !f.startsWith('/') && !f.includes('\\') && !f.split('/').some(part => !part || ['.', '..'].includes(part))),
+    'EX02', 'Use up to 100 exact project-relative test files.');
 }
 
 // Optional adapter-level prerequisite hooks keep alternate runners independent

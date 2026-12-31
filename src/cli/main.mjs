@@ -22,6 +22,7 @@ automate --demo [--language js|ts]       Draft sample login tests
 automate --feature <id> --brief <text> [--language js|ts]
                                         Draft from supplied evidence using the active model
 execute [--project api,chromium] [--match <literal title text>]
+        [--feature <id> | --spec <relative path>] [--tag @smoke]
 migrate --feature <id>                  Stage matching JS specs for TypeScript checks
 undo                                    Review the most recent file change
 resume --approve <id>                   Accept one exact saved review
@@ -65,7 +66,7 @@ export async function main(argv) {
   check(Number(process.versions.node.split('.')[0]) >= 22, 'ST02', 'Use Node.js 22 or newer.');
   const options = {};
   for (const name of ['demo', 'help', 'version', 'interactive', 'dry-run', 'confirm']) options[name] = { type: 'boolean' };
-  for (const name of ['root', 'allow', 'project', 'match', 'approve', 'name', 'url', 'model', 'key-env', 'set', 'feature', 'brief', 'replan', 'language']) {
+  for (const name of ['root', 'allow', 'project', 'match', 'approve', 'name', 'url', 'model', 'key-env', 'set', 'feature', 'brief', 'replan', 'language', 'tag', 'spec']) {
     options[name] = { type: 'string' };
   }
   const { values: flags, positionals } = parseArgs({ args: argv, options, allowPositionals: true });
@@ -80,6 +81,7 @@ export async function main(argv) {
     ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   try {
     if (!action) action = await guided(ui, flags);
+    check(action === 'execute' || (!flags.tag && !flags.spec), 'EX02', '--tag and --spec are Execute options.');
     return await run(action, flags, ui);
   } finally {
     ui?.close();

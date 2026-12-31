@@ -18,6 +18,21 @@ export function describeSelection(selected) {
   return selected.map(id => id.join(' | ')).join('\n');
 }
 
+// Categorize only recognizable evidence; never copy error messages, stacks,
+// screenshots, traces or attachment paths into local assistant history.
+function failureHint(attempt) {
+  if (attempt.status === 'passed') return null;
+  if (attempt.status === 'skipped' || attempt.status === 'interrupted') return 'Incomplete attempt';
+  if (attempt.status === 'timedOut') return 'Timeout indicator';
+  const errors = [...(Array.isArray(attempt.errors) ? attempt.errors : []), attempt.error].filter(Boolean);
+  const message = errors.map(e => typeof e.message === 'string' ? e.message : '').join(' ').slice(0, 16000);
+  if (/ECONNREFUSED|ENOTFOUND|net::ERR_|executable doesn.t exist|browserType\.launch/i.test(message)) return 'Environment/setup indicator';
+  if (/missing test data|test data (?:missing|unavailable)/i.test(message)) return 'Data/setup indicator';
+  if (/AssertionError|expect\(|Expected:|Received:/i.test(message)) return 'Assertion mismatch (QA triage)';
+  if (/TypeError|ReferenceError|SyntaxError/i.test(message)) return 'Test/fixture code indicator';
+  return 'Unknown failure (QA triage)';
+}
+
 export function results(report, root) {
   const rows = [];
   function walk(suite, parent = []) {
@@ -36,12 +51,17 @@ export function results(report, root) {
         const attempts = test.results || [];
         const outcomes = attempts.map(r => r.status);
         const project = test.projectName || '';
+        const tags = (Array.isArray(spec.tags) ? spec.tags : [])
+          .filter(tag => typeof tag === 'string' && /^@?[A-Za-z0-9_-]{1,64}$/.test(tag))
+          .map(tag => tag.startsWith('@') ? tag : '@' + tag);
+        const failureHints = [...new Set(attempts.map(failureHint).filter(Boolean))];
         const identity = [project, projectFile, ...titlePath, spec.title];
         const key = JSON.stringify([project, location, ...titlePath, spec.title]);
         rows.push({
-          identity, key, file: projectFile, state: state(test, outcomes), outcomes,
+          identity, key, file: projectFile, state: state(test, outcomes), outcomes, tags, failureHints,
           title: spec.title, project: test.projectName, expected: test.expectedStatus,
-          attempts: attempts.map(r => ({ status: r.status, startTime: r.startTime, duration: r.duration }))
+          attempts: attempts.map(r => ({ status: r.status, startTime: r.startTime, duration: r.duration,
+            hint: failureHint(r), attachmentCount: Array.isArray(r.attachments) ? r.attachments.length : 0 }))
         });
       }
     }

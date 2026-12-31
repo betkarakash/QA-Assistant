@@ -29,10 +29,18 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P06 | Migrate one JS feature with parity checks (MG01–MG06) | JS-compatible spec migration, exact discovery, project-aware type checking and static external-caller check. Complex type inference and rewriting shared modules remain pending. |
 | P07 | Model connector and draft contract | Permission-gated synthetic model check and numeric provider usage history. Local mock/replacement model tested; actual provider and usage-limit decision pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Exact requirement quotations, criteria-to-case links, explicit gaps and optional TypeScript authoring with staged type checks. Brief input format, general framework authoring and shared-component edits remain provisional/pending. |
-| P09 | Execute an approved revision and collect evidence (EX01–EX07) | Approval, discovery and execution check exact file paths, projects and test titles. Failure classification remains manual. |
+| P09 | Execute an approved revision and collect evidence (EX01–EX07) | Exact approval and project/title/feature/spec/tag filters; structured attempt evidence and categorical failure hints. Confirmed failure cause and ownership require QA. |
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Execution selection and evidence · 31 December 2026
+
+**EX01–EX06** · Select by project and literal title/case ID, exact feature specification names, one exact project-relative specification path, and one exact tag such as @smoke. Use either feature or spec; combine with project/tag/title. Filtered discovery must stay within both requested scope and the exact approved identity manifest before launching. Compare actual results with discovery and the filters; a scope mismatch cannot be reported as a complete pass. Untrusted or runtime-dependent configuration can still change discovery between commands; use trusted projects.
+
+Normalize attempts, duration, expected status, tags, attachment count and categorical failure hints (assertion mismatch, timeout, setup/environment, data, code, unknown). Raw error messages/stacks and attachment paths are not retained by this evidence normalizer. A hint is not a diagnosis or a product-defect claim; QA must confirm cause and owner. No automated repair added, Q17 remains provisional.
+
+**Verification** · Linux: 70 automated tests passed; focused results regressions passed after tag and file filter normalization. Three live API scenarios passed across the regression runs, including feature/spec/tag combinations, unmatched selection and a deliberately failed assertion with raw error redacted. Windows and full browser verification pending.
 
 ## Criteria traceability and TypeScript authoring · 31 December 2026
 
