@@ -106,6 +106,7 @@ export function apply(ctx, plan, nextSettings) {
         if (e.code !== 'ENOENT') conflicts.push(name || '.');
       }
     }
+    ctx.rollback = { status: conflicts.length ? 'Unresolved paths' : 'Restored affected files', unresolvedCount: conflicts.length };
     say('CT04', conflicts.length ? 'Review unresolved paths ' + conflicts.join(', ') : 'Restored affected files.');
     throw cause;
   }

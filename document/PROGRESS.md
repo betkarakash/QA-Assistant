@@ -31,8 +31,16 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Exact requirement quotations, criteria-to-case links, explicit gaps and optional TypeScript authoring with staged type checks. Brief input format, general framework authoring and shared-component edits remain provisional/pending. |
 | P09 | Execute an approved revision and collect evidence (EX01–EX07) | Exact approval and project/title/feature/spec/tag filters; structured attempt evidence and categorical failure hints. Confirmed failure cause and ownership require QA. |
 | P10 | Harden approvals, recovery and validation | Rollback verifies file and directory identities; hard-exit and replaced-lock regressions verify safe interruption handling. Recovery identifies the backup run and never asserts that partial writes were rolled back. |
-| P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
+| P11 | Local summaries and history (RP01–RP03) | Local outcome events distinguish waiting, declined, blocked, failed, incomplete and interrupted. History-write failure is reported separately. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Local workflow outcome reporting · 31 December 2026
+
+**RP01–RP03** · Live dispatch under the project lock records a terminal stop with action, flow step, exit code and available reviewed scope. Pending review, missing permission or confirmation, requested clarification, declined review, blocked prerequisites, failed checks and incomplete runner outcomes remain distinct. Existing detailed validation events are retained. Dry runs, inspection and status stay read-only, and failure before acquiring the workflow lock is reported only on the terminal. Unexpected exception payloads and requirement text are not copied into the stop record. Rollback records the result and unresolved count; the terminal and backup identify the affected paths.
+
+If writing local history fails, the actual project outcome is still reported with a warning. An otherwise successful command exits 2; an already failing or paused command keeps its own outcome code. Check status and the backup rather than repeating a possibly committed action. No external delivery or retention policy adopted (Q18–Q20 provisional).
+
+**Verification** · 76 automated tests passed, including four new history and fault-injection checks.
 
 ## Interrupted-save safety · 31 December 2026
 

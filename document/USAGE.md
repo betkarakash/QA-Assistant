@@ -134,3 +134,10 @@ If a save fails and CT04 lists unresolved paths, inspect those paths and the loc
 The CLI stores per-project settings, checkpoints, backups and local history under `~/.qa-assistant/projects/`. Set `QA_HOME` to use another private folder outside the test project. Backups and pending changes contain source files. A working copy uses the project's installed dependencies and runs trusted code with the current user's access. Review project setup and generated code before permitting a run.
 
 The inspector covers one root Playwright config, common project files and up to 5,000 files or 64 MiB. It excludes dependency folders, common secret files and test outputs. A changed tracked file, `QA_BASE_URL` or `QA_CHANNEL` requires a new execution approval. Changes inside dependencies, other application environment variables or external services are outside this check. Use a trusted test environment. The first version records outcomes and attempts locally. Confirmed attribution of failures and automated repair are deferred. Execution provides triage hints only.
+
+
+## Read local outcome history
+
+Use `status` to find the project's local history directory. Each regular event is a JSON file with a run ID and a unique attempt ID; recovery separately records the interrupted run. Use the run ID to group related review/validation events. Waiting for review and permission, declined, blocked, failed, incomplete and interrupted outcomes are distinct from the successful validation or save events. A stopped workflow is not a passing test run. History is not a complete audit: dry runs and reports before the project lock are terminal-only. Do not store sensitive data in test names, paths or briefs.
+
+If RP03 reports a history-write failure, inspect local storage and the project status before retrying. Files and the manifest may already have been committed; an exit code of 2 in that case does not imply a rollback. A failing test run retains its nonzero outcome. No external reports are sent.

@@ -26,7 +26,13 @@ test('dry run and read-only inspection do not create local state or execute proj
   assert.match(cli(2, 'bootstrap'), /BS01/);
   // A blocked live request may reserve the lock folder but cannot create a manifest.
   assert.deepEqual(fs.readdirSync(root).sort(), ['package.json', 'playwright.config.js']);
-  assert.ok(!fs.existsSync(home) || !fs.readdirSync(home, { recursive: true }).some(f => f.endsWith('.json')));
+  const files = fs.readdirSync(home, { recursive: true }).filter(f => f.endsWith('.json'));
+  assert.equal(files.length, 1);
+  const outcome = JSON.parse(fs.readFileSync(path.join(home, files[0])));
+  assert.equal(outcome.status, 'Blocked');
+  assert.equal(outcome.step, 'BS01');
+  assert.equal(outcome.action, 'bootstrap');
+  assert.equal(outcome.exitCode, 2);
 });
 
 test('permission alone cannot approve writes, and saved decisions cannot be replayed', t => {

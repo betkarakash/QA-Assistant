@@ -199,7 +199,14 @@ export async function recover(ctx) {
 export function record(ctx, status, detail = {}) {
   if (ctx.flags['dry-run']) return;
   const attempt = randomUUID();
-  const evidence = { id: ctx.id, attempt, at: new Date().toISOString(), status, decisions: ctx.decisions, ...detail };
-  writeJSON(path.join(ctx.dir, 'history', ctx.id + '-' + attempt + '.json'), evidence);
+  const evidence = { id: ctx.id, attempt, at: new Date().toISOString(), status, action: ctx.action, decisions: ctx.decisions, ...detail };
   say('RP03', status, '|', ctx.id);
+  try {
+    writeJSON(path.join(ctx.dir, 'history', ctx.id + '-' + attempt + '.json'), evidence);
+  } catch {
+    // The project effect may already have committed. Do not try to undo it
+    // or mask its result because local evidence could not be written.
+    say('RP03', 'History write failed. Inspect local storage and verify the reported outcome before retrying.');
+    if (!process.exitCode) process.exitCode = 2;
+  }
 }
