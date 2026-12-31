@@ -26,13 +26,19 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P03 | Orchestration, checkpoints and safe resume (CT01–CT05) | One-use checkpoints, scope checks, lock ownership, durable effect marker and manually confirmed interrupted-run recovery. No automatic partial-write repair. |
 | P04 | Bootstrap, preview, review and verify JS Playwright POM and API projects (BS01–BS04) | Working JS scaffold and opt-in local sample. |
 | P05 | Adopt existing conventions and baseline (AD01–AD04) | Static import/caller and fixture-scope hints, selected baseline and approval. One root config; controlled editing of existing shared code remains pending. |
-| P06 | Migrate one JS feature with parity checks (MG01–MG06) | Verified JS-compatible login specs on Windows. Discovery must cover each source and destination spec. |
+| P06 | Migrate one JS feature with parity checks (MG01–MG06) | JS-compatible spec migration, exact discovery, project-aware type checking and static external-caller check. Complex type inference and rewriting shared modules remain pending. |
 | P07 | Model connector and draft contract | Local mock endpoint and replacement model tested. Live provider pending. |
 | P08 | Automate, two QA reviews and approved scripts (AU01–AU10) | Sample flow tested. Brief input is provisional. |
 | P09 | Execute an approved revision and collect evidence (EX01–EX07) | Approval, discovery and execution check exact file paths, projects and test titles. Failure classification remains manual. |
 | P10 | Harden approvals, recovery and validation | Rollback verifies files and parent directories before restoring changes. Legacy selections require a fresh review. |
 | P11 | Local summaries and history (RP01–RP03) | Terminal output and local JSON records. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Windows CLI, package, API and Edge verified on the previous build. See the Linux checks for the latest fixes. |
+
+## Project-aware migration · 31 December 2026
+
+**MG01–MG05** · Inspect the selected specifications' static callers; refuse a plan that would change source files referenced by unrelated project files. Unmapped/dynamic references remain a QA review concern. Where a root tsconfig.json exists, type-check the selected TypeScript specs with a temporary, no-emit configuration extending the staged project config so compiler options and aliases are respected. The temporary config is removed before staged verification and never copied to the original project. Keep the existing full-suite parity gate; without a root config, use the original isolated type-check command. Complex type inference, ambient declarations or external configuration incompatible with the staging boundary and shared-module conversion still need a separately reviewed plan.
+
+**Verification** · 62 automated tests passed. Two browser-independent live migration scenarios passed: regression rejection cases and an API-only project config that first rejects an unused variable under the configured policy, then converts and passes standalone execution. Original tsconfig remains unchanged. Full UI and latest Windows validation remain pending.
 
 ## Adopt convention mapping · 31 December 2026
 
