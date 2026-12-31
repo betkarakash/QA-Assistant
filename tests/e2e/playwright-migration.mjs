@@ -113,3 +113,30 @@ test('unrelated results and failed type checks cannot authorize a conversion', t
   assert.match(output, /No tests discovered in tests\/api\/login\.spec\.ts/);
   assert.equal(fingerprint(root), unchanged);
 });
+
+test('migration respects project tsconfig and keeps its temporary type-check config out of the real project', t => {
+  const { root, cli, pending, env } = sample(t);
+  // The complete suite in this disposable project is API-only, so no browser
+  // installation is needed for this scenario.
+  fs.appendFileSync(path.join(root, 'playwright.config.js'),
+    "\nmodule.exports.projects = module.exports.projects.filter(p => p.name === 'api');\n");
+  const login = path.join(root, 'tests/api/login.spec.js');
+  const config = path.join(root, 'tsconfig.json');
+  fs.writeFileSync(login, session.replace('SESSION-API-01', 'LOGIN-API-01') +
+    "\nconst unused = 1;\n");
+  const originalConfig = JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'CommonJS',
+    moduleResolution: 'Node', skipLibCheck: true, noUnusedLocals: true, moduleDetection: 'force' } });
+  fs.writeFileSync(config, originalConfig);
+  const plan = pending(...migrate);
+  const before = fingerprint(root);
+  assert.match(cli(2, 'resume', '--approve', plan, '--allow', 'run'), /MG05.*Type checking failed using project tsconfig/);
+  assert.equal(fingerprint(root), before);
+  fs.writeFileSync(login, session.replace('SESSION-API-01', 'LOGIN-API-01'));
+  const fresh = pending(...migrate);
+  const final = pending('resume', '--approve', fresh, '--allow', 'run');
+  assert.match(cli(0, 'resume', '--approve', final, '--allow', 'write,remove'), /Feature converted/);
+  assert.ok(fs.existsSync(path.join(root, 'tests/api/login.spec.ts')));
+  assert.equal(fs.readFileSync(config, 'utf8'), originalConfig);
+  assert.ok(!fs.readdirSync(root).some(f => f.startsWith('.qa-migrate-')));
+  standalone(root, env, 1);
+});

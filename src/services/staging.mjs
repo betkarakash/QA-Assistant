@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { check, say } from '../core/common.mjs';
 import { review } from '../core/review.mjs';
 import { files, fingerprint, safePath, stat } from './project.mjs';
@@ -10,6 +11,37 @@ import { checkRun } from './check-run.mjs';
 import { describeSelection, parity, isPassing } from './verdict.mjs';
 import { child } from '../adapters/playwright.mjs';
 import { executionPreflight, typeScriptTools } from './preflight.mjs';
+
+function verifyTypeScript(ctx, root, plan) {
+  const converted = plan.options.requiredSpecs.map(file => './' + file);
+  const existing = path.join(root, 'tsconfig.json');
+  const entry = typeScriptTools(root);
+  // No project config: retain the original standalone type-check contract.
+  if (!stat(existing)) {
+    const args = ['--noEmit', '--target', 'ES2022', '--module', 'Node16', '--moduleDetection', 'force',
+      '--types', 'node', '--allowJs', '--skipLibCheck', ...converted];
+    check(child(ctx, root, entry, args).status === 0,
+      'MG05', 'Type checking failed. Check imports and types. No changes applied.');
+    return;
+  }
+  // Extending the staged project's own config preserves module resolution,
+  // path aliases, target and strictness. Limit root files to this conversion.
+  // Disable emit/build caches; this overlay never reaches the real project.
+  const name = '.qa-migrate-' + randomUUID() + '.json';
+  const overlay = path.join(root, name);
+  fs.writeFileSync(overlay, JSON.stringify({
+    extends: './tsconfig.json',
+    compilerOptions: { noEmit: true, allowJs: true, checkJs: false, incremental: false, composite: false },
+    files: converted, include: [], exclude: []
+  }), { flag: 'wx' });
+  try {
+    say('MG05', 'Type checking selected specs with the project tsconfig.json in staging.');
+    check(child(ctx, root, entry, ['--project', overlay]).status === 0,
+      'MG05', 'Type checking failed using project tsconfig.json. Check compiler settings, imports and types. No changes applied.');
+  } finally {
+    fs.unlinkSync(overlay);
+  }
+}
 
 function stage(ctx, plan) {
   const deps = path.join(ctx.root, 'node_modules');
@@ -29,15 +61,7 @@ function stage(ctx, plan) {
     fs.symlinkSync(deps, linked, process.platform === 'win32' ? 'junction' : 'dir');
     for (const item of plan.changes) put(scratch, item);
     const before = fingerprint(scratch);
-    if (plan.kind === 'migrate') {
-      const args = [
-        '--noEmit', '--target', 'ES2022', '--module', 'Node16', '--moduleDetection', 'force',
-        '--types', 'node', '--allowJs', '--skipLibCheck',
-        ...plan.options.requiredSpecs.map(file => './' + file)
-      ];
-      const tsc = child(ctx, scratch, typeScriptTools(scratch), args);
-      check(tsc.status === 0, 'MG05', 'Type checking failed. Check imports and types. No changes applied.');
-    }
+    if (plan.kind === 'migrate') verifyTypeScript(ctx, scratch, plan);
     const result = checkRun(ctx, scratch, plan.options);
     check(fingerprint(scratch) === before, 'CT04', 'The staged project changed while running tests.');
     return result;

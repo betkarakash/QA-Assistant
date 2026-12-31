@@ -218,3 +218,14 @@ test('Inspect and Adopt preview map fixture conventions without executing or sha
     assert.doesNotMatch(output, /Do not execute or display this source/);
   }
 });
+
+test('migration preview refuses selecting JS specs referenced by unrelated modules', t => {
+  const { cli, root, bootstrap } = workspace(t);
+  bootstrap();
+  fs.writeFileSync(path.join(root, 'tests/api/login.spec.js'), 'test("login", () => {});');
+  fs.writeFileSync(path.join(root, 'tests/api/other.spec.js'), 'require("./login.spec.js");');
+  const blocked = cli(2, 'migrate', '--feature', 'login', '--dry-run');
+  assert.match(blocked, /MG01.*dependent files separately.*tests\/api\/other.spec.js/);
+  assert.ok(fs.existsSync(path.join(root, 'tests/api/login.spec.js')));
+  assert.ok(!fs.existsSync(path.join(root, 'tests/api/login.spec.ts')));
+});
