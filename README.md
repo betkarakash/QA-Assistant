@@ -74,6 +74,7 @@ Run `node ./bin/qa-init.mjs` for the guided menu, or use `node ./bin/qa-init.mjs
 | `execute` | Run an approved selection. Use `--project api` or `--match "LOGIN-API-01"` to narrow it. |
 | `status` | View project readiness, permissions and the local history location. |
 | `undo` | Review a reversal of the most recent assistant file change. |
+| `recover --dry-run` | Inspect an interrupted workflow; use `--confirm` to record and clear a verified dead lock without changing project files. |
 
 Use `--interactive` for prompts. A scripted review pauses with exit code `3` and prints a one-use `resume` command. Review its scope before accepting. Exit code `0` means completed, `1` means failed checks and `2` means blocked. [Permissions and model profiles](document/USAGE.md#reviews-permissions-and-profiles) are specific to each project.
 
@@ -86,6 +87,7 @@ Use `--interactive` for prompts. A scripted review pauses with exit code `3` and
 | No tests after Bootstrap | Bootstrap prepares the folders. Use Automate to add the first reviewed tests. |
 | `ST02` reports missing project tools | Run `npm install` in the generated project. Migration also requires `npm install -D typescript @types/node`. Draft previews remain available; a blocked validation review can be retried if the project and settings are unchanged. |
 | `CT03` rejects a stale review | Restart the relevant workflow and review the changed inputs. |
+| A workflow is interrupted or busy | Use `status` and `recover --dry-run`. Clear only a verified dead lock after reviewing the recovery plan. |
 | `CT04` lists unresolved paths | Inspect the listed files and the local backup before retrying. Rollback preserves independent replacements. |
 | `EX01` or `EX02` blocks execution | Check the target, project, exact file and test title. Use Adopt to review a changed selection or renew older approvals that lack exact file paths. |
 

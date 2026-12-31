@@ -24,7 +24,8 @@ execute [--project api,chromium] [--match <literal title text>]
 migrate --feature <id>                  Stage matching JS specs for TypeScript checks
 undo                                    Review the most recent file change
 resume --approve <id>                   Accept one exact saved review
-status                                  Show project settings and approval status
+status                                  Show project settings, pending reviews and recovery status
+recover --dry-run | --confirm           Inspect or record a dead workflow without changing project files
 model --name <name> [--url <base/v1> --model <id> --key-env <variable>] --confirm
 permissions --set <action>=<allow|ask|deny> --confirm
 
@@ -35,7 +36,7 @@ Only use trusted projects. Exit 0 completed, 1 tests failed, 2 blocked, 3 waitin
 
 async function guided(ui, flags) {
   console.log('QA Assistant ' + version);
-  const menu = ['bootstrap', 'inspect', 'adopt', 'automate', 'execute', 'migrate', 'status', 'undo'];
+  const menu = ['bootstrap', 'inspect', 'adopt', 'automate', 'execute', 'migrate', 'status', 'undo', 'recover'];
   menu.forEach((task, i) => console.log((i + 1) + '. ' + task));
   const answer = (await ui.question('Choose a task > ')).trim();
   const action = menu[Number(answer) - 1] || answer;

@@ -91,6 +91,20 @@ node .\bin\qa-init.mjs model --root "$project" --name local --url http://127.0.0
 
 Use `model --name local --confirm` with the same root to reselect a saved profile. An optional `--key-env` accepts only the name of an environment variable. The command above keeps sharing denied. Set `share=ask` to review outgoing requests. A non-demo `automate --feature <id> --brief <text>` can request a draft from an OpenAI-compatible endpoint. The brief is provisional. Keep credentials and private information out of arguments, project names, test titles and model requests.
 
+## Recover an interrupted workflow
+
+Use the following commands from the assistant checkout:
+
+```powershell
+node .\bin\qa-init.mjs status --root "$project"
+node .\bin\qa-init.mjs recover --root "$project" --dry-run
+node .\bin\qa-init.mjs recover --root "$project" --confirm
+```
+
+Status lists pending review tokens and the workflow, effect and recovery lock states without displaying candidate source. Recovery only clears a lock whose recorded process on this machine is confirmed dead. Live processes, foreign hosts, unrecognized legacy locks and a recovery operation's own lock are not removed automatically. If the recovery command itself is interrupted, inspect the local recovery lock and confirm its owner is no longer running before manually addressing it; never delete a live lock.
+
+At an approved gate, the assistant persists an effect marker before consuming the review. When that effect is interrupted, recovery records it as **Interrupted** and prevents replay of its token, even if the old receipt still exists. A separately saved pending review remains available but must pass the usual revision and permission checks. No project files are changed during recovery. Review the listed run and its backup under the local settings directory, inspect partial changes and start a fresh plan. Recovery does not claim that an interrupted save was committed or rolled back.
+
 ## Safety and current limits
 
 If a save fails and CT04 lists unresolved paths, inspect those paths and the local backup before retrying. Automatic rollback leaves replacement files and folders alone, even when their contents match the proposed change.

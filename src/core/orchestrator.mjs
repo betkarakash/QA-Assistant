@@ -5,7 +5,7 @@ import { resume } from './review.mjs';
 import { saveGates } from './save.mjs';
 import { validationGates } from '../services/staging.mjs';
 import { directory, inventory } from '../services/project.mjs';
-import { context, withLock } from '../services/state.mjs';
+import { context, recover, withLock } from '../services/state.mjs';
 import { preference, status } from '../services/preferences.mjs';
 import { bootstrap } from '../workflows/bootstrap/index.mjs';
 import { adopt } from '../workflows/adopt/index.mjs';
@@ -16,11 +16,12 @@ import { undo } from '../workflows/undo.mjs';
 import { playwright } from '../adapters/playwright.mjs';
 import { modelCandidate } from '../adapters/openai-compatible.mjs';
 
-const tasks = { bootstrap, adopt, migrate, automate, execute, undo, resume, status };
+const tasks = { bootstrap, adopt, migrate, automate, execute, undo, resume, status, recover };
 export const actions = [...Object.keys(tasks), 'permissions', 'model', 'inspect'];
 
 async function dispatch(ctx, action) {
   if (action === 'status') return status(ctx);
+  if (action === 'recover') return recover(ctx);
   if (action === 'model' || action === 'permissions') return preference(ctx, action);
   await permit(ctx, 'read', 'Read relevant project files in ' + ctx.root);
   if (action === 'bootstrap' || action === 'resume') return tasks[action](ctx);
@@ -45,6 +46,6 @@ export async function run(action, flags, ui, { runner = playwright, model = mode
   ctx.runner = runner;
   ctx.model = model;
   say('ST01', ctx.root);
-  if (flags['dry-run'] || action === 'inspect' || action === 'status') return dispatch(ctx, action);
-  return withLock(ctx, () => dispatch(ctx, action));
+  if (flags['dry-run'] || action === 'inspect' || action === 'status' || action === 'recover') return dispatch(ctx, action);
+  return withLock(ctx, () => dispatch(ctx, action), action);
 }
