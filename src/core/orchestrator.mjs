@@ -15,16 +15,18 @@ import { migrate } from '../workflows/migrate/index.mjs';
 import { automate } from '../workflows/automate/index.mjs';
 import { execute } from '../workflows/execute/index.mjs';
 import { undo } from '../workflows/undo.mjs';
+import { uninstall } from '../workflows/uninstall.mjs';
 import { playwright } from '../adapters/playwright.mjs';
 import { modelCheck } from '../workflows/model-check.mjs';
-import { modelCandidate } from '../adapters/openai-compatible.mjs';
+import { modelCandidate, bootstrapCandidate } from '../adapters/openai-compatible.mjs';
 
-const tasks = { bootstrap, adopt, migrate, automate, execute, undo, resume, status, recover, 'model-check': modelCheck };
+const tasks = { bootstrap, adopt, migrate, automate, execute, undo, resume, status, recover, uninstall, 'model-check': modelCheck };
 export const actions = [...Object.keys(tasks), 'permissions', 'model', 'inspect'];
 
 async function dispatch(ctx, action) {
   if (action === 'status') return status(ctx);
   if (action === 'recover') return recover(ctx);
+  if (action === 'uninstall') return uninstall(ctx);
   if (action === 'model-check') return modelCheck(ctx);
   if (action === 'model' || action === 'permissions') return preference(ctx, action);
   await permit(ctx, 'read', 'Read relevant project files in ' + ctx.root);
@@ -58,7 +60,7 @@ async function reportStops(ctx, action) {
   } catch (cause) {
     const step = typeof cause?.step === 'string' && /^(ST|CT|BS|AD|MG|AU|EX|RP)\d{2}$/.test(cause.step) ? cause.step : 'CT05';
     const code = [1, 2, 3].includes(cause?.code) ? cause.code : 2;
-    const status = code === 3 ? (step === 'AU04' ? 'Waiting for clarification' : 'Waiting for permission or confirmation')
+    const status = code === 3 ? (cause?.clarification || step === 'AU04' ? 'Waiting for clarification' : 'Waiting for permission or confirmation')
       : cause?.declined === true ? 'Declined'
       : step === 'EX04' ? 'Incomplete'
       : code === 1 || !cause?.step || ctx.rollback ? 'Failed'
@@ -68,7 +70,7 @@ async function reportStops(ctx, action) {
   }
 }
 
-export async function run(action, flags, ui, { runner = playwright, model = modelCandidate } = {}) {
+export async function run(action, flags, ui, { runner = playwright, model = modelCandidate, bootstrapModel = bootstrapCandidate } = {}) {
   check(actions.includes(action), 'ST03', 'Unknown task. See --help.');
   check(flags.root || action !== 'bootstrap', 'BS01', 'Provide --root for a new project.');
   const ctx = context(directory(flags.root || '.'), flags, ui);
@@ -76,8 +78,9 @@ export async function run(action, flags, ui, { runner = playwright, model = mode
   ctx.gates = { ...saveGates, ...validationGates };
   ctx.runner = runner;
   ctx.model = model;
-  ctx.onModelUsage = usage => record(ctx, 'Model usage', { step: 'AU01', profile: ctx.config.active, usage });
+  ctx.bootstrapModel = bootstrapModel;
+  ctx.onModelUsage = usage => record(ctx, 'Model usage', { step: action === 'bootstrap' ? 'BS02' : 'AU01', profile: ctx.config.active, usage });
   say('ST01', ctx.root);
-  if (flags['dry-run'] || action === 'inspect' || action === 'status' || action === 'recover') return dispatch(ctx, action);
+  if (flags['dry-run'] || action === 'inspect' || action === 'status' || action === 'recover' || action === 'uninstall') return dispatch(ctx, action);
   return withLock(ctx, () => reportStops(ctx, action), action);
 }

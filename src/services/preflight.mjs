@@ -2,19 +2,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { check, digest, error, say } from '../core/common.mjs';
 import { identity, inspect } from './project.mjs';
+import { projectInstallation } from './installation.mjs';
 
 // Bootstrap uses local templates. Check the destination without creating probe
 // files, installing tools, executing project code or contacting a model.
 export function bootstrapPreflight(root, { preview = false } = {}) {
   const parent = path.dirname(root);
-  let folder, container;
+  let folder, container, installation;
   try {
     container = inspect(parent);
     folder = inspect(root);
     check(container?.isDirectory(), 'ST02', 'Choose an existing parent folder.');
     check(!folder || folder.isDirectory(), 'BS01', 'Choose a real project folder.');
-    check(!folder || fs.readdirSync(root).length === 0, 'BS01',
-      'Choose a new or empty folder. Use inspect for an existing suite.');
+    installation = folder ? projectInstallation(root) : null;
+    check(!folder || fs.readdirSync(root).every(name => name === installation?.name), 'BS01',
+      'Choose a new or empty folder (the dedicated QA-Assistant installation is allowed). Use inspect for an existing suite.');
   } catch (cause) {
     if (cause.step) throw cause;
     throw error('ST02', 'Cannot inspect the Bootstrap destination. Check the path and read access.');
@@ -31,8 +33,9 @@ export function bootstrapPreflight(root, { preview = false } = {}) {
 
   // Empty folders all have the same content fingerprint. Bind the review to
   // the parent and to the folder itself, including whether it existed at all.
-  const destination = digest(JSON.stringify([identity(container), identity(folder) ?? null]));
-  return { destination, existing: Boolean(folder), writable };
+  const destination = digest(JSON.stringify([identity(container), identity(folder) ?? null,
+    ...(installation ? [installation.name, installation.id] : [])]));
+  return { destination, existing: Boolean(folder), installed: Boolean(installation), writable };
 }
 
 // Local tool checks only inspect readable files. Do not import project code,

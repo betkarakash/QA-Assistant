@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { check, error, digest } from '../core/common.mjs';
+import { isInstallationName, isHistoryArchive, projectInstallation } from './installation.mjs';
 
 const ignored = new Set([
   '.git', 'node_modules', 'playwright-report', 'test-results', 'blob-report', '.cache',
@@ -38,7 +39,7 @@ export function directory(input) {
 export function safePath(root, relative) {
   check(!stat(root)?.isSymbolicLink(), 'CT01', 'Refusing a linked project root.');
   const parts = relative.split('/');
-  check(parts.every(p => p && !invalid.test(p) && !ignored.has(p.toLowerCase())) && !sensitive.test(relative),
+  check(!isInstallationName(parts[0]) && !isHistoryArchive(parts[0]) && parts.every(p => p && !invalid.test(p) && !ignored.has(p.toLowerCase())) && !sensitive.test(relative),
     'CT01', 'Refused an unsafe or private project path.');
   let file = root;
   for (const part of parts) {
@@ -51,11 +52,12 @@ export function safePath(root, relative) {
 export function files(root) {
   const found = [];
   let bytes = 0;
+  let installation;
   function visit(sub, depth) {
     check(depth < 25, 'ST02', 'Directory nesting exceeds the inspection limit.');
     for (const entry of fs.readdirSync(path.join(root, sub), { withFileTypes: true })) {
       const rel = sub ? sub + '/' + entry.name : entry.name;
-      if (ignored.has(entry.name.toLowerCase()) || sensitive.test(rel)) continue;
+      if ((!sub && (installation?.name === entry.name || isHistoryArchive(entry.name))) || ignored.has(entry.name.toLowerCase()) || sensitive.test(rel)) continue;
       if (entry.isSymbolicLink()) throw error('ST02', 'Linked path needs review. Check ' + rel);
       if (entry.isDirectory()) visit(rel, depth + 1);
       else if (entry.isFile()) {
@@ -68,7 +70,9 @@ export function files(root) {
   }
   if (stat(root)) {
     check(directory(root) === root, 'ST02', 'Project location changed.');
+    installation = projectInstallation(root);
     visit('', 0);
+    check(projectInstallation(root)?.id === installation?.id, 'ST02', 'Local installation changed during inspection. Retry.');
   }
   return found.sort();
 }
@@ -79,6 +83,7 @@ export function environmentInputs(root) {
   const found = [];
   let bytes = 0, entries = 0;
   const dotenv = /^\.env(?:[._-]|$)/i;
+  let installation;
   function visit(sub, depth) {
     check(depth < 25, 'ST02', 'Directory nesting exceeds the target inspection limit.');
     const folder = path.join(root, sub);
@@ -87,6 +92,7 @@ export function environmentInputs(root) {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       check(++entries <= 10000, 'ST02', 'Too many entries for target inspection. Select a smaller project.');
       const rel = sub ? sub + '/' + entry.name : entry.name;
+      if (!sub && (installation?.name === entry.name || isHistoryArchive(entry.name))) continue;
       if (dotenv.test(entry.name)) {
         const file = path.join(root, rel);
         const before = inspect(file);
@@ -121,7 +127,9 @@ export function environmentInputs(root) {
   }
   if (stat(root)) {
     check(directory(root) === root, 'ST02', 'Project location changed.');
+    installation = projectInstallation(root);
     visit('', 0);
+    check(projectInstallation(root)?.id === installation?.id, 'ST02', 'Local installation changed during inspection. Retry.');
   }
   return found.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 }

@@ -34,13 +34,31 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P11 | Local summaries and history (RP01–RP03) | Local outcome events distinguish waiting, declined, blocked, failed, incomplete and interrupted. History-write failure is reported separately. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Latest Linux regression, six browser-independent live scenarios and clean offline package verified. Windows/browser verification and actual provider remain open. |
 
+## P04-T01 expanded · Project-local installation, AI customization and uninstall · 1 January 2027
+
+**User-approved change** · Reopen P04-T01 before continuing the browser matrix. Install the npm package into a dedicated `QA-Assistant/` prefix in a new or existing project. The generated framework and its independent dependencies stay at the project root. The user also chose AI customization of the framework and local private state, with confirmed permanent removal after exporting history into a single root-level JSON archive. The earlier Windows API workflow was reported working by the user, but must be revalidated against the new install layout. Develop in `feature/project-local-installation` from `Dev` at `b3b2e37`; do not merge until Windows and the agreed acceptance checks pass.
+
+### P04-T01 acceptance checklist
+
+- [x] Install a real offline tarball into `QA-Assistant/` without touching the root npm manifest (Linux package check).
+- [x] Resolve the parent project by default and create the scaffold beside the installation; reject unrecognized/linked reserved paths and nonempty framework roots (Linux package and regression checks).
+- [x] Protect installation, state and history archive paths from framework inventory, target fingerprints, staging and generated writes. Keep the project independently executable (Linux regression and live API check).
+- [x] Store project-local state in the dedicated prefix; preserve legacy external-state mode for non-local installations. Do not silently migrate old external state.
+- [x] Provide permission-gated AI customization of supported Playwright project name, description and browser/API projects, followed by exact scaffold approval (mock model QA only; not arbitrary model-generated executable code).
+- [x] Require explicit removal confirmation, archive all local JSON outcome/usage/review history records, block invalid history/active locks, then delete only the tool folder. Root framework and its independent execution survive (Linux package/live API checks).
+- [ ] Repeat the full regression, dedicated npm install, guided AI Bootstrap and archive-and-delete scenarios on Windows.
+- [ ] Validate a real user-approved model provider and user acceptance of the bounded customization.
+- [ ] Revalidate P04-T03 through P04-T09 for the project-local layout, including the full browser matrix; only then close P04.
+
+**QA evidence** · Linux Node.js 24.24.0: 94/94 regression tests, 21/21 diagnostics, both offline and live packed-install checks, all five real API scenarios, and three browser-independent migration/TypeScript scenarios passed. The installed CLI's independent API test passed after deletion of the assistant. A separate Linux pseudo-terminal check exercised guided profile setup, AI Bootstrap against a loopback mock, review and confirmed uninstall successfully. Windows, real provider and browser-dependent checks remain open. History archives contain all regular workflow history records, not separate credential stores, backups, target keys or pending reviews. The archive may contain sensitive recorded data; keep it private. Removal blocks rather than silently truncates history above 64 MiB.
+
 ## P04 Windows regression follow-up · 1 January 2027
 
 **Windows evidence on `Dev` at `ae1bd5d`** · Node.js 26.15.1, npm 11.21.3, clean checkout and offline install. Regression: 84 passed, one failed, zero skipped. All 21 built-in diagnostics passed. The Bootstrap preview printed the correct file count, but Node inserted ANSI inspection colors around the number and the exact assertion failed. The failure was reproduced on Linux with `FORCE_COLOR=1`.
 
 **Fix branch** · `fix/p04-bootstrap-validation`. Format status messages as a single sanitized string instead of passing numeric arguments to `console.log`. Added a forced-color regression covering both fresh and empty destinations and the read-only preview invariants. The new test failed before the correction and passed after it.
 
-**Retest** · Linux Node.js 24.24.0: 86 automated tests passed both normally and with forced color; zero failures or skips. All 21 built-in diagnostics passed. Windows regression and live Bootstrap/browser verification remain pending. Do not merge the fix into `Dev` until the Windows regression passes. P04 remains open until the Bootstrap acceptance scenarios and full browser matrix are verified.
+**Retest** · Linux Node.js 24.24.0: 86 automated tests passed both normally and with forced color; zero failures or skips. All 21 built-in diagnostics passed. Windows regression was subsequently reported successful by the project owner, who approved PR #17; merged to `Dev` at `b3b2e37`. P04 remains open for the project-local installation change and full browser matrix.
 
 ## QA defect correction · 31 December 2026
 

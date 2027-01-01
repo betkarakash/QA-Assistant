@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { check, digest, error, pretty, say } from '../core/common.mjs';
 import { confirm, permissions } from '../core/permissions.mjs';
 import { identity, inspect, readJSON, stat } from './project.mjs';
+import { projectInstallation, protectInstallation } from './installation.mjs';
 
 export function writeJSON(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -29,9 +30,12 @@ function canonicalHome() {
 
 export function context(root, flags, ui) {
   const key = digest(process.platform === 'win32' ? root.toLowerCase() : root);
-  const home = canonicalHome();
+  const installation = projectInstallation(root);
+  // Dedicated installs own their private state; QA_HOME remains an override
+  // for source/legacy installations only. Never put state in framework files.
+  const home = installation?.state || canonicalHome();
   const relative = path.relative(root, home);
-  check(relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative),
+  check(installation || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative),
     'ST01', 'Keep QA_HOME outside the project.');
   const projects = path.join(home, 'projects');
   const dir = path.join(projects, key);
@@ -45,7 +49,7 @@ export function context(root, flags, ui) {
     [config.permissions, config.profiles, config.features].every(v => v && typeof v === 'object' && !Array.isArray(v)),
     'ST02', 'Invalid local project configuration.');
   return {
-    root, dir, settings, config, flags, ui, policies: permissions(config.permissions),
+    root, installation, dir, settings, config, flags, ui, policies: permissions(config.permissions),
     initialSettings: pretty(original),
     id: randomUUID(), decisions: [], protectedKeys: Object.values(config.profiles).map(p => p.keyEnv).filter(Boolean)
   };
@@ -93,6 +97,10 @@ function release(file, id) {
 }
 
 export async function withLock(ctx, operation, action = 'workflow') {
+  if (ctx.installation) {
+    check(projectInstallation(ctx.root)?.id === ctx.installation.id, 'CT03', 'Local installation changed. Retry.');
+    protectInstallation(ctx.installation);
+  }
   fs.mkdirSync(ctx.dir, { recursive: true, mode: 0o700 });
   const lock = lockPath(ctx);
   const guard = recoveryPath(ctx);
@@ -113,7 +121,7 @@ export async function withLock(ctx, operation, action = 'workflow') {
     check(pretty(readJSON(ctx.settings, null)) === ctx.initialSettings, 'CT03', 'Settings changed. Retry.');
     return await operation();
   } finally {
-    if (!release(lock, id)) say('CT03', 'Workflow lock changed during the operation; preserved the replacement. Inspect status.');
+    if (!ctx.uninstalled && !release(lock, id)) say('CT03', 'Workflow lock changed during the operation; preserved the replacement. Inspect status.');
   }
 }
 
