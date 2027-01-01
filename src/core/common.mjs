@@ -16,7 +16,8 @@ export function check(condition, step, message, code) {
 }
 
 export function say(step, ...messages) {
-  console.log('[' + step + ']', ...messages.map(plain));
+  // Format one plain string so Node cannot insert inspection colors into numeric status fields.
+  console.log(['[' + step + ']', ...messages.map(value => plain(String(value)))].join(' '));
 }
 
 export function showFailure(failure) {
