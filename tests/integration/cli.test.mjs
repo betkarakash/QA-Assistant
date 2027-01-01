@@ -64,6 +64,17 @@ test('Bootstrap checks both destination types offline and keeps the preview read
   assert.ok(fs.existsSync(path.join(root, 'playwright.config.js')));
 });
 
+test('Bootstrap preview keeps numeric status messages plain with forced terminal colors', t => {
+  const { cli, root, home, env } = workspace(t);
+  env.FORCE_COLOR = '1';
+  assert.match(cli(0, 'bootstrap', '--dry-run'), /^\[BS02\] 9 files\./m);
+  assert.ok(!fs.existsSync(root));
+  fs.mkdirSync(root);
+  assert.match(cli(0, 'bootstrap', '--demo', '--dry-run'), /^\[BS02\] 11 files\./m);
+  assert.deepEqual(fs.readdirSync(root), []);
+  assert.ok(!fs.existsSync(home));
+});
+
 test('Bootstrap cannot resume against a replacement empty directory', t => {
   const { cli, pending, root } = workspace(t);
   fs.mkdirSync(root);

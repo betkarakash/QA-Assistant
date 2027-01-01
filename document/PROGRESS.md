@@ -34,6 +34,14 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 | P11 | Local summaries and history (RP01–RP03) | Local outcome events distinguish waiting, declined, blocked, failed, incomplete and interrupted. History-write failure is reported separately. No external delivery. |
 | P12 | Integration, Windows checks and packaging | Latest Linux regression, six browser-independent live scenarios and clean offline package verified. Windows/browser verification and actual provider remain open. |
 
+## P04 Windows regression follow-up · 1 January 2027
+
+**Windows evidence on `Dev` at `ae1bd5d`** · Node.js 26.15.1, npm 11.21.3, clean checkout and offline install. Regression: 84 passed, one failed, zero skipped. All 21 built-in diagnostics passed. The Bootstrap preview printed the correct file count, but Node inserted ANSI inspection colors around the number and the exact assertion failed. The failure was reproduced on Linux with `FORCE_COLOR=1`.
+
+**Fix branch** · `fix/p04-bootstrap-validation`. Format status messages as a single sanitized string instead of passing numeric arguments to `console.log`. Added a forced-color regression covering both fresh and empty destinations and the read-only preview invariants. The new test failed before the correction and passed after it.
+
+**Retest** · Linux Node.js 24.24.0: 86 automated tests passed both normally and with forced color; zero failures or skips. All 21 built-in diagnostics passed. Windows regression and live Bootstrap/browser verification remain pending. Do not merge the fix into `Dev` until the Windows regression passes. P04 remains open until the Bootstrap acceptance scenarios and full browser matrix are verified.
+
 ## QA defect correction · 31 December 2026
 
 **Audited base** · `Dev` at `6e69b7ba6de66b88be3f134fa71f81c14977526d`. A read-only audit reproduced three defects despite the green regression suite; work is isolated on `fix/qa-approval-integrity`.
