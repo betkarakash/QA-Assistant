@@ -11,7 +11,7 @@ The private GitHub repository began with a title and the word “Test” in the 
 
 **GitHub verified** · The shared baseline is `14cb83e`. All eight files matched the staged Git objects. Only the feature branch carries implementation work.
 
-**Windows checkout verified** · The clean checkout at `D:\Codex\QA Assistant` tracked `origin/codex/qa-assistant-foundation` at `61c83eb`. GitHub reported the same commit and both `Dev` and `main` at `14cb83e`. VS Code had the checkout open and listed `openai.chatgpt@26.1218.51550`. The [checkout script](../scripts/Open-QAWorkspace.ps1) passed a PowerShell syntax check. Running that script and confirming editor sign-in remain unverified.
+**Windows checkout verified** · The clean checkout at `D:\Codex\QA Assistant` tracked `origin/codex/qa-assistant-foundation` at `61c83eb`. GitHub reported the same commit and both `Dev` and `main` at `14cb83e`. VS Code had the checkout open and listed `openai.chatgpt@26.1218.51550`. The former checkout script passed a PowerShell syntax check and was later retired; the current Windows guide uses manual Git commands. Earlier editor sign-in remained unverified.
 
 **Prior work** · The separate single-file 0.1.0 prototype passed its 19 embedded checks in Linux. Those checks cover templates and logic only.
 
@@ -46,7 +46,8 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 - [x] Store project-local state in the dedicated prefix; preserve legacy external-state mode for non-local installations. Do not silently migrate old external state.
 - [x] Provide permission-gated AI customization of supported Playwright project name, description and browser/API projects, followed by exact scaffold approval (mock model QA only; not arbitrary model-generated executable code).
 - [x] Require explicit removal confirmation, archive all local JSON outcome/usage/review history records, block invalid history/active locks, then delete only the tool folder. Root framework and its independent execution survive (Linux package/live API checks).
-- [ ] Repeat the full regression, dedicated npm install, guided AI Bootstrap and archive-and-delete scenarios on Windows.
+- [x] Windows regression and dedicated package installation tests reported successful by the project owner after the feature branch checkout; detailed transcript not supplied.
+- [ ] Manually exercise the installed CLI's guided AI Bootstrap and confirmed archive-and-delete scenarios on Windows.
 - [ ] Validate a real user-approved model provider and user acceptance of the bounded customization.
 - [ ] Revalidate P04-T03 through P04-T09 for the project-local layout, including the full browser matrix; only then close P04.
 
