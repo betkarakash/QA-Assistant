@@ -2,10 +2,11 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { check } from '../core/common.mjs';
-import { confirm, defaults } from '../core/permissions.mjs';
+import { defaults } from '../core/permissions.mjs';
 import { run } from '../core/orchestrator.mjs';
 import { selfTest } from './diagnostics.mjs';
-import { installedProjectRoot } from '../services/installation.mjs';
+import { bindInstalledRoot } from '../services/project.mjs';
+import { guided } from './guided.mjs';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
@@ -14,7 +15,7 @@ function help() {
 
 qa                                      Guided menu
 qa self-test                            Offline checks
-qa <task> --root <folder> [options]
+qa <task> [--root <folder>] [options]
 
 bootstrap [--demo | --ai --brief <text>]  Preview a new project, sample, or AI-customized scaffold
 inspect                                 Inspect a suite without executing it
@@ -34,48 +35,11 @@ model-check --dry-run | --allow share    Check selected model with synthetic req
 model --name <name> [--url <base/v1> --model <id> --key-env <variable>] --confirm
 permissions --set <action>=<allow|ask|deny> --confirm
 
-Install in a dedicated QA-Assistant/ npm prefix to default to its parent project.
+A dedicated QA-Assistant/ npm prefix is bound to its parent project.
+--root may restate that project, but cannot select a different destination.
 Use --dry-run for a local preview or --interactive for prompts.
 --allow read,write,run,share,remove grants named actions for one command, subject to policy.
 Only use trusted projects. Exit 0 completed, 1 tests failed, 2 blocked, 3 waiting for QA.`);
-}
-
-async function guided(ui, flags) {
-  console.log('QA Assistant ' + version);
-  const menu = ['bootstrap', 'inspect', 'adopt', 'automate', 'execute', 'migrate', 'status', 'undo', 'recover', 'model', 'model-check', 'uninstall'];
-  menu.forEach((task, i) => console.log((i + 1) + '. ' + task));
-  const answer = (await ui.question('Choose a task > ')).trim();
-  const action = menu[Number(answer) - 1] || answer;
-  check(menu.includes(action), 'ST03', 'Choose a listed task.');
-  const defaultRoot = flags.root;
-  const root = (await ui.question(defaultRoot ? 'Project folder [' + defaultRoot + '] > ' : 'Project folder > ')).trim() || defaultRoot;
-  check(root, 'ST01', 'Choose a project folder.');
-  flags.root = root.replace(/^"(.*)"$/, '$1');
-  if (action === 'model') {
-    flags.name = (await ui.question('Profile name > ')).trim();
-    flags.url = (await ui.question('Endpoint URL (blank to select an existing profile) > ')).trim();
-    if (flags.url) {
-      flags.model = (await ui.question('Model ID > ')).trim();
-      flags['key-env'] = (await ui.question('Credential environment variable name (blank if none) > ')).trim();
-    }
-  }
-  if (['bootstrap', 'automate'].includes(action)) {
-    flags.demo = await confirm({ ui }, 'Use the offline sample login project?');
-  }
-  if (action === 'bootstrap' && !flags.demo) {
-    flags.ai = await confirm({ ui }, 'Customize the Playwright framework with the configured AI model?');
-    if (flags.ai) flags.brief = (await ui.question('Non-sensitive framework requirements > ')).trim();
-  }
-  if (action === 'migrate' || (action === 'automate' && !flags.demo)) {
-    flags.feature = (await ui.question('Feature ID > ')).trim();
-  }
-  if (action === 'automate' && !flags.demo) {
-    flags.brief = (await ui.question('Non-sensitive requirements and verified evidence > ')).trim();
-  }
-  if (['automate', 'execute', 'adopt'].includes(action)) {
-    flags.project = (await ui.question('Playwright projects, e.g. api or api,chromium (blank for all) > ')).trim();
-  }
-  return action;
 }
 
 export async function main(argv) {
@@ -91,13 +55,13 @@ export async function main(argv) {
   if (flags.help || action === 'help' || (!action && !process.stdin.isTTY)) return help();
   check(positionals.length <= 1, 'ST01', 'Provide one task at a time.');
   if (action === 'self-test') return selfTest();
-  flags.root ||= installedProjectRoot();
+  const installedRoot = bindInstalledRoot(flags);
   check(!flags.allow || flags.allow.split(',').every(k => Object.hasOwn(defaults, k)),
     'CT01', 'Unknown permission. See --help.');
   const ui = (!action || flags.interactive) && process.stdin.isTTY
     ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   try {
-    if (!action) action = await guided(ui, flags);
+    if (!action) action = await guided(ui, flags, { version, installedRoot });
     check(action === 'bootstrap' || !flags.ai, 'BS02', '--ai is a Bootstrap option.');
     check(action === 'execute' || (!flags.tag && !flags.spec), 'EX02', '--tag and --spec are Execute options.');
     return await run(action, flags, ui);

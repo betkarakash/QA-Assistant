@@ -41,17 +41,23 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 ### P04-T01 acceptance checklist
 
 - [x] Install a real offline tarball into `QA-Assistant/` without touching the root npm manifest (Linux package check).
-- [x] Resolve the parent project by default and create the scaffold beside the installation; reject unrecognized/linked reserved paths and nonempty framework roots (Linux package and regression checks).
+- [x] Resolve the parent project and create the scaffold beside the installation; reject unrecognized/linked reserved paths and nonempty framework roots (Linux package and regression checks).
+- [ ] **QA-005 / P04-T01 root binding:** user reported an unexpected scaffold destination during manual Windows UAT. A fresh package-install reproduction confirmed that the earlier CLI accepted an explicit alternate root. Fix: lock a dedicated installed CLI to its canonical parent root across all tasks; no editable root question; review displays exact destination. Linux retest: 96/96 regression tests, 21 diagnostics, offline and live packed-install scenarios, guided AI mock approval at the fixed root and guided decline (no framework created) all passed. Package version advanced to `0.2.0-dev.1` to avoid stale tarballs. Windows retest of this version remains mandatory.
+- [ ] **P04 guided questionnaire review:** agree the Bootstrap question sequence with the owner, then implement/test the approved prompts. Refer to [the task questionnaire checklist](GUIDED-QUESTIONNAIRE.md) for every task grouped under its respective priority.
 - [x] Protect installation, state and history archive paths from framework inventory, target fingerprints, staging and generated writes. Keep the project independently executable (Linux regression and live API check).
 - [x] Store project-local state in the dedicated prefix; preserve legacy external-state mode for non-local installations. Do not silently migrate old external state.
 - [x] Provide permission-gated AI customization of supported Playwright project name, description and browser/API projects, followed by exact scaffold approval (mock model QA only; not arbitrary model-generated executable code).
 - [x] Require explicit removal confirmation, archive all local JSON outcome/usage/review history records, block invalid history/active locks, then delete only the tool folder. Root framework and its independent execution survive (Linux package/live API checks).
-- [x] Windows regression and dedicated package installation tests reported successful by the project owner after the feature branch checkout; detailed transcript not supplied.
-- [ ] Manually exercise the installed CLI's guided AI Bootstrap and confirmed archive-and-delete scenarios on Windows.
+- [x] Windows regression and dedicated package installation tests reported successful by the project owner on the earlier `0.2.0-dev.0` feature-branch build; detailed transcript not supplied.
+- [ ] Repeat Windows regression and package tests for `0.2.0-dev.1`, then manually exercise the installed CLI's guided AI Bootstrap and confirmed archive-and-delete scenarios.
 - [ ] Validate a real user-approved model provider and user acceptance of the bounded customization.
 - [ ] Revalidate P04-T03 through P04-T09 for the project-local layout, including the full browser matrix; only then close P04.
 
 **QA evidence** · Linux Node.js 24.24.0: 94/94 regression tests, 21/21 diagnostics, both offline and live packed-install checks, all five real API scenarios, and three browser-independent migration/TypeScript scenarios passed. The installed CLI's independent API test passed after deletion of the assistant. A separate Linux pseudo-terminal check exercised guided profile setup, AI Bootstrap against a loopback mock, review and confirmed uninstall successfully. Windows, real provider and browser-dependent checks remain open. History archives contain all regular workflow history records, not separate credential stores, backups, target keys or pending reviews. The archive may contain sensitive recorded data; keep it private. Removal blocks rather than silently truncates history above 64 MiB.
+
+## Guided questionnaire review by priority
+
+The owner requested a review of the prompts after each task selection. Review Bootstrap first; then inspect/adopt (P05), migrate (P06), model and permissions (P07), automate (P08), execute (P09), undo/recover/resume (P10), status/reporting (P11), and package/uninstall/release (P12). Each questionnaire needs owner agreement, implementation where needed, and positive/negative/cancel QA. Existing exact approval and permission gates must stay intact. See [GUIDED-QUESTIONNAIRE.md](GUIDED-QUESTIONNAIRE.md) for the current and proposed questions. Do not treat proposed questions or pending design decisions as approved.
 
 ## P04 Windows regression follow-up · 1 January 2027
 

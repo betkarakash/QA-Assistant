@@ -55,6 +55,7 @@ function verify(ctx, plan) {
 }
 
 function preview(plan) {
+  say('ST01', 'Review target:', plan.root);
   say(plan.gate, plan.question);
   for (const { name, before, after } of plan.changes) {
     const action = after === null ? 'DELETE' : before === null ? 'CREATE' : 'EDIT';

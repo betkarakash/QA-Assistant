@@ -7,7 +7,7 @@ Use Node.js LTS 22 or newer and npm. Run the PowerShell examples from the QA Ass
 Pack the trusted source checkout with `npm.cmd pack --ignore-scripts --pack-destination <existing-artifact-folder>`. Keep the tarball **outside** the target project. From the target project's root, create the isolated npm prefix (stop if one already exists):
 
 ```powershell
-$tarball = 'D:\Codex\QA-Assistant-Artifacts\qa-assistant-0.2.0-dev.0.tgz'
+$tarball = 'D:\Codex\QA-Assistant-Artifacts\qa-assistant-0.2.0-dev.1.tgz'
 if (Test-Path -LiteralPath '.\QA-Assistant') { throw 'Inspect the existing folder first.' }
 New-Item -ItemType Directory -Path '.\QA-Assistant'
 npm.cmd install --prefix '.\QA-Assistant' --offline --ignore-scripts --no-audit --no-fund "$tarball"
@@ -16,7 +16,7 @@ $qa = Join-Path $PWD.Path 'QA-Assistant\node_modules\.bin\qa.cmd'
 & $qa
 ```
 
-An installed CLI defaults to its parent project even when invoked from another working directory. An explicit `--root` remains available. The guided menu operates one task at a time; select `model` to configure or select a named profile, then reopen the menu and choose `bootstrap` and opt into AI customization. `model-check` is optional and sends synthetic evidence only. A profile stores the **name** of the environment variable, not a credential value. Set the actual credential securely in the process environment before a model request.
+The dedicated installed CLI is bound to its parent project even when invoked from another working directory. Its guided menu displays the fixed project root and never asks for another folder. An explicit `--root` may restate that same canonical root (including printed resume commands) but any other path is rejected before workflow state or files can be written. Source checkouts and non-dedicated legacy installs still accept explicit project roots. The guided menu operates one task at a time; select `model` to configure or select a named profile, then reopen the menu and choose `bootstrap` and opt into AI customization. `model-check` is optional and sends synthetic evidence only. A profile stores the **name** of the environment variable, not a credential value. Set the actual credential securely in the process environment before a model request.
 
 **New project:** the parent root may contain only the recognized dedicated `QA-Assistant/` npm installation before Bootstrap. A name collision, linked or malformed installation, or any additional root file blocks Bootstrap. The framework's `package.json`, `playwright.config.js`, `tests/`, `pages/`, and dependencies are created in the parent, not under `QA-Assistant/`. The installed tool owns its separate npm manifest, `node_modules/` and private `state/`; `QA_HOME` only applies to legacy/source installations without this prefix. Previous external settings are not silently migrated. Tool state, the installation, and recognized history archives are excluded from project revision/target scanning, staging and proposed writes.
 

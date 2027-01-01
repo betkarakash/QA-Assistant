@@ -2,21 +2,21 @@
 
 QA Assistant is a Windows-first Node.js CLI for creating and maintaining Playwright projects. You review proposed files before they are saved. Once created, the test suite can run directly with Playwright.
 
-**Private development build `0.2.0-dev.0`** · Install QA Assistant in a dedicated project-local npm prefix. Your Playwright project retains its own files and dependencies. The offline Bootstrap scaffold needs no model or browser; AI customization is opt-in.
+**Private development build `0.2.0-dev.1`** · Install QA Assistant in a dedicated project-local npm prefix. Your Playwright project retains its own files and dependencies. The offline Bootstrap scaffold needs no model or browser; AI customization is opt-in.
 
 ## Install QA Assistant inside a project
 
 Use a trusted tarball packaged from this repository. Store it outside the project. From a fresh, empty project root (or a trusted existing Playwright project), create a dedicated directory and install there, not in the framework's own npm manifest:
 
 ```powershell
-$tarball = 'D:\Codex\QA-Assistant-Artifacts\qa-assistant-0.2.0-dev.0.tgz'
+$tarball = 'D:\Codex\QA-Assistant-Artifacts\qa-assistant-0.2.0-dev.1.tgz'
 if (Test-Path -LiteralPath '.\QA-Assistant') { throw 'Choose a new installation folder or inspect the existing one first.' }
 New-Item -ItemType Directory -Path '.\QA-Assistant'
 npm.cmd install --prefix '.\QA-Assistant' --offline --ignore-scripts --no-audit --no-fund "$tarball"
 & .\QA-Assistant\node_modules\.bin\qa.cmd
 ```
 
-The guided menu defaults to the parent project. Choose `model` to configure or select a named model profile, then reopen the menu and choose `bootstrap` with AI customization, or `adopt` for an existing suite. The AI proposes a name, description and supported Playwright projects; QA reviews the concrete local template files before saving. The offline demo remains available. For an existing Git repo, add `/QA-Assistant/` and `/qa-assistant-history-*.json` to your Git exclusions before adoption; the installer does not edit existing framework files. See [installation, AI and removal instructions](document/USAGE.md#project-local-installation).
+The installed guided menu is locked to the parent project; it displays the project root instead of asking for another folder. Choose `model` to configure or select a named model profile, then reopen the menu and choose `bootstrap` with AI customization, or `adopt` for an existing suite. The AI proposes a name, description and supported Playwright projects; QA reviews the concrete local template files before saving. The offline demo remains available. For an existing Git repo, add `/QA-Assistant/` and `/qa-assistant-history-*.json` to your Git exclusions before adoption; the installer does not edit existing framework files. See [installation, AI and removal instructions](document/USAGE.md#project-local-installation).
 
 ## Developer walkthrough: try Bootstrap from the source checkout
 

@@ -5,7 +5,7 @@ import { resume } from './review.mjs';
 import { saveGates } from './save.mjs';
 import { validationGates } from '../services/staging.mjs';
 import { mapConventions } from '../services/conventions.mjs';
-import { directory, fingerprint, inventory } from '../services/project.mjs';
+import { bindInstalledRoot, directory, fingerprint, inventory } from '../services/project.mjs';
 import { context, record, recover, withLock } from '../services/state.mjs';
 import { bindTarget } from '../services/target.mjs';
 import { preference, status } from '../services/preferences.mjs';
@@ -72,6 +72,7 @@ async function reportStops(ctx, action) {
 
 export async function run(action, flags, ui, { runner = playwright, model = modelCandidate, bootstrapModel = bootstrapCandidate } = {}) {
   check(actions.includes(action), 'ST03', 'Unknown task. See --help.');
+  bindInstalledRoot(flags);
   check(flags.root || action !== 'bootstrap', 'BS01', 'Provide --root for a new project.');
   const ctx = context(directory(flags.root || '.'), flags, ui);
   ctx.action = action;

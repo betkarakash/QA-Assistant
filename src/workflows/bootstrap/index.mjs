@@ -20,5 +20,5 @@ export async function bootstrap(ctx) {
   if (customization) say('BS02', 'AI scaffold profile', pretty(customization));
   const changes = Object.entries(proposed).map(([name, after]) => ({ name, before: null, after }));
   say('BS02', changes.length, 'files. No dependency install, browser download or test run.');
-  return review(ctx, makePlan(ctx, 'bootstrap', 'BS03', 'Create this Playwright project?', changes, { demo, destination, ...(customization ? { customization } : {}) }));
+  return review(ctx, makePlan(ctx, 'bootstrap', 'BS03', 'Create this Playwright project in ' + ctx.root + '?', changes, { demo, destination, ...(customization ? { customization } : {}) }));
 }

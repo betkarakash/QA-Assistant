@@ -48,6 +48,19 @@ test('packed CLI bootstraps and inspects project-local installations; removal pr
   const { prefix, cli } = install(root);
   assert.deepEqual(fs.readdirSync(root), ['QA-Assistant']);
   assert.match(cli(0, 'self-test'), /21 built-in checks passed/);
+  // Project-local means bound, not merely a default. A different explicit
+  // target must fail before any project state, model request or file write.
+  const foreign = path.join(base, 'Unapproved framework');
+  assert.match(cli(2, 'bootstrap', '--demo', '--dry-run', '--root', foreign), /ST01.*bound to/);
+  assert.match(cli(2, 'bootstrap', '--demo', '--allow', 'write', '--root', foreign), /ST01.*bound to/);
+  assert.match(cli(2, 'bootstrap', '--demo', '--dry-run', '--root', path.join(root, 'child')), /ST01.*bound to/);
+  assert.match(cli(2, 'status', '--root', foreign), /ST01.*bound to/);
+  assert.match(cli(2, 'uninstall', '--confirm', '--root', foreign), /ST01.*bound to/);
+  assert.ok(!fs.existsSync(foreign));
+  assert.ok(!fs.existsSync(path.join(prefix, 'state')));
+  assert.ok(!fs.existsSync(home));
+  assert.match(cli(0, 'bootstrap', '--demo', '--dry-run', '--root', root), /11 files/);
+
   const preview = cli(0, 'bootstrap', '--demo', '--dry-run');
   assert.ok(preview.includes(root));
   assert.match(preview, /11 files/);

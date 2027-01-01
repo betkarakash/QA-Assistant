@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { check, error, digest } from '../core/common.mjs';
-import { isInstallationName, isHistoryArchive, projectInstallation } from './installation.mjs';
+import { installedProjectRoot, isInstallationName, isHistoryArchive, projectInstallation } from './installation.mjs';
 
 const ignored = new Set([
   '.git', 'node_modules', 'playwright-report', 'test-results', 'blob-report', '.cache',
@@ -34,6 +34,24 @@ export function directory(input) {
   }
   check(info.isDirectory() && !info.isSymbolicLink(), 'ST01', 'Select a real project directory.');
   return fs.realpathSync(root);
+}
+
+// A dedicated installed CLI owns exactly one project. An explicit --root can
+// restate that root (e.g. a printed resume command), but cannot change it.
+// Source checkouts and legacy non-local installs keep their explicit roots.
+export function bindInstalledRoot(flags) {
+  const root = installedProjectRoot();
+  if (!root) return undefined;
+  if (flags.root !== undefined) {
+    const message = 'This QA-Assistant installation is bound to ' + root + '. Install it separately in any other project.';
+    let requested;
+    try { requested = directory(flags.root); }
+    catch { check(false, 'ST01', message); }
+    const compare = value => process.platform === 'win32' ? value.toLowerCase() : value;
+    check(compare(requested) === compare(root), 'ST01', message);
+  }
+  flags.root = root;
+  return root;
 }
 
 export function safePath(root, relative) {
