@@ -1,6 +1,6 @@
 {
   "name": "qa-assistant",
-  "version": "0.2.0-dev.0",
+  "version": "0.2.0-dev.1",
   "private": true,
   "description": "Local QA workflows for independent Playwright projects",
   "type": "module",
@@ -20,6 +20,7 @@
     "test": "node --test",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:playwright": "node --test tests/e2e/playwright-api.mjs",
-    "test:playwright:migration": "node --test tests/e2e/playwright-migration.mjs"
+    "test:playwright:migration": "node --test tests/e2e/playwright-migration.mjs",
+    "test:package": "node --test tests/e2e/package-installation.mjs"
   }
 }

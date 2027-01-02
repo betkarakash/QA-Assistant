@@ -4,15 +4,17 @@ The intended checkout is `D:\Codex\QA Assistant`. The original checkout used `co
 
 ## Connect the workspace
 
-The [Windows setup script](../scripts/Open-QAWorkspace.ps1) expects Git for Windows, access to the private repository and the VS Code command `code.cmd`. Save the script outside the checkout and review it before running it in PowerShell. The parent directory `D:\Codex` must exist.
+Use Git for Windows, access to the private repository and VS Code. Create `D:\Codex` if needed. For a **new** checkout, choose a destination that does not exist or is empty; preserve any existing work.
 
 ```powershell
-.\Open-QAWorkspace.ps1
+git clone --branch Dev https://github.com/betkarakash/QA-Assistant.git 'D:\Codex\QA Assistant'
+Set-Location -LiteralPath 'D:\Codex\QA Assistant'
+git status --short --branch
+git log -1 --oneline
+code.cmd .
 ```
 
-The script clones the feature branch into a new or empty destination. On a clean checkout of the same branch it accepts only a fast-forward from the expected origin. It checks that the local and remote commits agree. If the destination already contains design files or other work, it stops and preserves the folder.
-
-It checks for the [OpenAI Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt), installs it through the [VS Code command line](https://code.visualstudio.com/docs/configure/command-line) if missing and opens the project. Open the Codex panel and complete [sign-in](https://developers.openai.com/codex/ide/) if prompted. Opening the editor alone cannot confirm sign-in.
+If the repository is already cloned, use the sync instructions below rather than cloning again. The old workspace-setup script has been retired. Install the [OpenAI Codex extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt) in VS Code if needed, open the Codex panel and complete sign-in if prompted.
 
 ## Sync the integrated development branch
 

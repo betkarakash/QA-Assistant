@@ -2,6 +2,50 @@
 
 Use Node.js LTS 22 or newer and npm. Run the PowerShell examples from the QA Assistant checkout. Use a **new sibling folder** for the sample. You can inspect a project or preview changes without a model or browser.
 
+## Project-local installation
+
+Pack the trusted source checkout with `npm.cmd pack --ignore-scripts --pack-destination <existing-artifact-folder>`. Keep the tarball **outside** the target project. From the target project's root, create the isolated npm prefix (stop if one already exists):
+
+```powershell
+$tarball = 'D:\Codex\QA-Assistant-Artifacts\qa-assistant-0.2.0-dev.1.tgz'
+if (Test-Path -LiteralPath '.\QA-Assistant') { throw 'Inspect the existing folder first.' }
+New-Item -ItemType Directory -Path '.\QA-Assistant'
+npm.cmd install --prefix '.\QA-Assistant' --offline --ignore-scripts --no-audit --no-fund "$tarball"
+$qa = Join-Path $PWD.Path 'QA-Assistant\node_modules\.bin\qa.cmd'
+& $qa self-test
+& $qa
+```
+
+The dedicated installed CLI is bound to its parent project even when invoked from another working directory. Its guided menu displays the fixed project root and never asks for another folder. An explicit `--root` may restate that same canonical root (including printed resume commands) but any other path is rejected before workflow state or files can be written. Source checkouts and non-dedicated legacy installs still accept explicit project roots. The guided menu operates one task at a time; select `model` to configure or select a named profile, then reopen the menu and choose `bootstrap` and opt into AI customization. `model-check` is optional and sends synthetic evidence only. A profile stores the **name** of the environment variable, not a credential value. Set the actual credential securely in the process environment before a model request.
+
+**New project:** the parent root may contain only the recognized dedicated `QA-Assistant/` npm installation before Bootstrap. A name collision, linked or malformed installation, or any additional root file blocks Bootstrap. The framework's `package.json`, `playwright.config.js`, `tests/`, `pages/`, and dependencies are created in the parent, not under `QA-Assistant/`. The installed tool owns its separate npm manifest, `node_modules/` and private `state/`; `QA_HOME` only applies to legacy/source installations without this prefix. Previous external settings are not silently migrated. Tool state, the installation, and recognized history archives are excluded from project revision/target scanning, staging and proposed writes.
+
+**Existing project:** install using the same prefix without changing the existing npm manifest. Add `/QA-Assistant/` and `/qa-assistant-history-*.json` to your project's `.gitignore` or local Git exclusions yourself, before adopting. The CLI writes a private `*` ignore file inside the dedicated prefix before live state writes; it never edits existing root Git settings automatically. Already tracked files are not untracked by an ignore rule. Use `inspect` followed by `adopt` after installing the framework's own dependencies. Linked or unrecognized reserved directories block inspection instead of hiding user files.
+
+### AI-customized Bootstrap
+
+The model can propose a JavaScript Playwright project name, a short description, and a nonempty set of `api`, `chromium`, `firefox`, `webkit` projects. QA Assistant translates those values to its existing POM/API templates. Arbitrary model-written shell scripts, dependency changes, paths, other frameworks and executable source are not accepted. The supported UI/API options do not guarantee that an actual application will work. User evidence and code still require individual review and validation.
+
+```powershell
+& $qa model --name local --url http://127.0.0.1:11434/v1 --model YOUR_MODEL --interactive
+& $qa bootstrap --ai --brief 'Use an accounts automation project with API and Firefox coverage' --interactive
+```
+
+Provide only non-sensitive requirements. The exact outgoing text is displayed before permission to share. A dry run (`bootstrap --ai --brief '...' --dry-run`) never calls the model and cannot preview the exact AI-customized files until a permitted response exists. Failed or unsupported model proposals stop without writing framework files; the offline `bootstrap --demo` or plain `bootstrap` remains independent of any provider. Review the exact file plan and approve the write. Connectivity and real-model quality need separate QA.
+
+### Permanently remove the project-local installation
+
+```powershell
+& $qa uninstall --dry-run
+& $qa uninstall --interactive
+```
+
+The command displays the exact installation and export destination, and requires confirmation. After confirmation it acquires the local workflow lock, writes and flushes a single `qa-assistant-history-<run-id>.json` file directly under the project root, and removes only the recognized `QA-Assistant/` directory. An incomplete archive, invalid history, active/interrupted workflow or changed installation blocks deletion. If filesystem removal fails, the archive is retained and the folder may be partially removed; inspect both before retrying. Keep the archive private: it contains all regular JSON workflow outcome/usage/review history records, including possible internal test paths and names. It does not separately collect API credential stores, target keys, raw model settings, pending review bodies or source backups. These local state items are permanently lost with the installation; raw history records may themselves contain sensitive text. Very large history (over 64 MiB) blocks deletion rather than truncating the export. Do not run concurrent tools during removal. For a script, use `--confirm` only after reviewing the dry-run warning. The root framework continues to run with its own Playwright dependencies and `npm test`.
+
+To validate packaging from the source checkout, run `npm.cmd run test:package`. It uses an actual offline tarball install in temporary new and existing project directories. With Playwright available in the source checkout, set `$env:QA_PACKAGE_LIVE = '1'` before that command to also author and run the sample API test before uninstalling and run it independently afterward; remove the variable after testing.
+
+## Source checkout walkthrough
+
 ## 1. Preview the project
 
 ```powershell
@@ -77,7 +121,7 @@ Before live work, ST02 reports locally missing prerequisites and how to resolve 
 
 | Task | Local prerequisites |
 | --- | --- |
-| Bootstrap | New or empty destination and writable parent/folder. No npm install, browser or AI. |
+| Bootstrap | New or empty destination (recognized local QA-Assistant prefix allowed) and writable parent/folder. Offline templates need no npm install, browser or AI; opt-in AI customization requires a configured model and share permission. |
 | Inspect / dry run / status | Relevant readable project or settings. No project code, Playwright, browser or AI execution. |
 | Adopt / Execute | Declared Playwright dependency, one root config and the readable local Playwright CLI. Run `npm install` if missing. Execute also requires a current approved revision and selection. |
 | Migrate | Adopt prerequisites, compatible JS files, removal permission, and local TypeScript plus Node declarations (`npm install -D typescript @types/node`). |
@@ -133,7 +177,7 @@ At an approved gate, the assistant persists an effect marker before consuming th
 
 If a save fails and CT04 lists unresolved paths, inspect those paths and the local backup before retrying. Automatic rollback leaves replacement files and folders alone, even when their contents match the proposed change.
 
-The CLI stores per-project settings, checkpoints, backups and local history under `~/.qa-assistant/projects/`. Set `QA_HOME` to use another private folder outside the test project. Backups and pending changes contain source files. A working copy uses the project's installed dependencies and runs trusted code with the current user's access. Review project setup and generated code before permitting a run.
+A dedicated project-local installation stores per-project settings, checkpoints, backups and history under `QA-Assistant/state/projects/`. A legacy/source installation stores them under `~/.qa-assistant/projects/`; set `QA_HOME` to another private folder outside the project in that mode. Backups and pending changes contain source files. A working copy uses the project's installed dependencies and runs trusted code with the current user's access. Review project setup and generated code before permitting a run.
 
 The inspector covers one root Playwright config, common project files and up to 5,000 files or 64 MiB. It excludes dependency folders, common secret files and test outputs. A changed tracked file, `QA_BASE_URL`, `QA_CHANNEL`, or project-local regular `.env` / `.env.*` / `.env-*` / `.env_*` input requires a new execution approval. The assistant hashes these inputs locally after project-read permission, then binds them into a keyed target fingerprint with a random key stored privately outside the project. It does not log, upload or copy the dotenv contents or their individual hashes. Preserve the local target key with the other private settings; a missing or invalid key requires review. The inputs are bounded (100 files, 1 MiB per file, 16 MiB total) and linked or non-regular dotenv inputs are blocked. Adopt and Execute check the real project. Staged authoring/migration validation refuses to run when such inputs are present or newly created in staging rather than copying private files or certifying a mismatched environment; use an explicitly configured, disposable test project for that validation. Changes inside ignored directories/dependencies, other application environment variables, transient changes between snapshots, or external services remain outside this check. Use a trusted test environment. The first version records outcomes and attempts locally. Confirmed attribution of failures and automated repair are deferred. Execution provides triage hints only.
 
