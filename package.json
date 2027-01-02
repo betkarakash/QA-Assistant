@@ -1,7 +1,7 @@
 {
   "name": "qa-assistant",
   "version": "0.2.0-dev.1",
-  "private": true,
+  "private": false,
   "description": "Local QA workflows for independent Playwright projects",
   "type": "module",
   "engines": {
