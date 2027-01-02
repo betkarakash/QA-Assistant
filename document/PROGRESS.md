@@ -36,7 +36,7 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 
 ## P04-T01 expanded · Project-local installation, AI customization and uninstall · 1 January 2027
 
-**User-approved change** · Reopen P04-T01 before continuing the browser matrix. Install the npm package into a dedicated `QA-Assistant/` prefix in a new or existing project. The generated framework and its independent dependencies stay at the project root. The user also chose AI customization of the framework and local private state, with confirmed permanent removal after exporting history into a single root-level JSON archive. The earlier Windows API workflow was reported working by the user, but must be revalidated against the new install layout. Develop in `feature/project-local-installation` from `Dev` at `b3b2e37`; do not merge until Windows and the agreed acceptance checks pass.
+**User-approved change** · Reopen P04-T01 before continuing the browser matrix. Install the npm package into a dedicated `QA-Assistant/` prefix in a new or existing project. The generated framework and its independent dependencies stay at the project root. The user also chose AI customization of the framework and local private state, with confirmed permanent removal after exporting history into a single root-level JSON archive. The earlier Windows API workflow was reported working by the user, but must be revalidated against the new install layout. Developed in `feature/project-local-installation` from `Dev` at `b3b2e37`. On 2 January 2027, the owner directed integration into `Dev` through [PR #18](https://github.com/betkarakash/QA-Assistant/pull/18), merged at `ffe84b8`. This is not a P04 completion or release approval. Windows and the remaining agreed acceptance checks are still required.
 
 ### P04-T01 acceptance checklist
 
@@ -54,6 +54,14 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 - [ ] Revalidate P04-T03 through P04-T09 for the project-local layout, including the full browser matrix; only then close P04.
 
 **QA evidence** · Linux Node.js 24.24.0: 94/94 regression tests, 21/21 diagnostics, both offline and live packed-install checks, all five real API scenarios, and three browser-independent migration/TypeScript scenarios passed. The installed CLI's independent API test passed after deletion of the assistant. A separate Linux pseudo-terminal check exercised guided profile setup, AI Bootstrap against a loopback mock, review and confirmed uninstall successfully. Windows, real provider and browser-dependent checks remain open. History archives contain all regular workflow history records, not separate credential stores, backups, target keys or pending reviews. The archive may contain sensitive recorded data; keep it private. Removal blocks rather than silently truncates history above 64 MiB.
+
+## Dev integration and QA checkpoint · 2 January 2027
+
+- [x] Audit all 18 remote branches: the 15 other feature/fix branches were already ancestors of `Dev`; PR #18 contained the sole outstanding development branch (four commits).
+- [x] Merge PR #18 to `Dev` at `ffe84b8`; confirm zero open pull requests and zero unique commits on all 16 non-core branches. Preserve `main` unchanged; it has separate release history.
+- [x] Re-run Linux regression on the exact merged implementation tree: 96/96 automated checks, 21/21 built-in diagnostics, and the offline packed-CLI installation/root Bootstrap/removal scenario passed.
+- [ ] Remove the 16 verified merged remote branches (branch deletion unavailable through the current connected interface; perform authenticated Git cleanup after fetching/pruning and verifying ancestry).
+- [ ] Complete Windows `0.2.0-dev.1` package/root-binding/manual guided acceptance, real provider, and the full browser matrix before P04 close. Questionnaire review/approval continues separately.
 
 ## Guided questionnaire review by priority
 
