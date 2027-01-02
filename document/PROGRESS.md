@@ -49,7 +49,8 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 - [x] Provide permission-gated AI customization of supported Playwright project name, description and browser/API projects, followed by exact scaffold approval (mock model QA only; not arbitrary model-generated executable code).
 - [x] Require explicit removal confirmation, archive all local JSON outcome/usage/review history records, block invalid history/active locks, then delete only the tool folder. Root framework and its independent execution survive (Linux package/live API checks).
 - [x] Windows regression and dedicated package installation tests reported successful by the project owner on the earlier `0.2.0-dev.0` feature-branch build; detailed transcript not supplied.
-- [ ] Repeat Windows regression and package tests for `0.2.0-dev.1`, then manually exercise the installed CLI's guided AI Bootstrap and confirmed archive-and-delete scenarios.
+- [x] Owner reported successful Windows regression/package retest at the integrated `0.2.0-dev.1` checkpoint (terminal transcript not supplied; user-reported evidence).
+- [ ] Manually exercise the installed CLI's guided AI Bootstrap at the fixed project root and confirmed archive-and-delete scenarios on Windows; retain evidence of directory placement and independent framework execution.
 - [ ] Validate a real user-approved model provider and user acceptance of the bounded customization.
 - [ ] Revalidate P04-T03 through P04-T09 for the project-local layout, including the full browser matrix; only then close P04.
 
@@ -60,7 +61,7 @@ P numbers refer to development milestones. The flow IDs identify user-visible st
 - [x] Audit all 18 remote branches: the 15 other feature/fix branches were already ancestors of `Dev`; PR #18 contained the sole outstanding development branch (four commits).
 - [x] Merge PR #18 to `Dev` at `ffe84b8`; confirm zero open pull requests and zero unique commits on all 16 non-core branches. Preserve `main` unchanged; it has separate release history.
 - [x] Re-run Linux regression on the exact merged implementation tree: 96/96 automated checks, 21/21 built-in diagnostics, and the offline packed-CLI installation/root Bootstrap/removal scenario passed.
-- [ ] Remove the 16 verified merged remote branches (branch deletion unavailable through the current connected interface; perform authenticated Git cleanup after fetching/pruning and verifying ancestry).
+- [x] Remove the 16 verified merged remote branches: the owner completed the cleanup, and GitHub re-audited on 2 January 2027 lists exactly `main` and `Dev`, zero open pull requests, and the unchanged integrated checkpoint `baa8ee3`.
 - [ ] Complete Windows `0.2.0-dev.1` package/root-binding/manual guided acceptance, real provider, and the full browser matrix before P04 close. Questionnaire review/approval continues separately.
 
 ## Guided questionnaire review by priority
